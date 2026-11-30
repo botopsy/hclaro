@@ -72,7 +72,7 @@ function serve(...routes: Route[]) {
     if (url.endsWith('/plans')) return Response.json({ plans: [{ id: planId, createdAt: plan.createdAt, changes: 11 }] });
     if (url.endsWith('/operations')) return Response.json({ operations: [operation] });
     if (url.endsWith(`/plans/${planId}`)) return Response.json(plan);
-    const change = url.match(/changes\/([0-9a-f]{32})$/);
+    const change = url.match(/changes\/([0-9a-f]{32})(\?console=1)?$/);
     if (change) return Response.json(details[change[1]]);
     return Response.json({ error: 'route_not_found' }, { status: 404 });
   }));
@@ -182,7 +182,7 @@ describe('Plans', () => {
   it('marks unsupported actions, explains why apply is unavailable and offers no apply', async () => {
     const { details: unsupportedDetails, ...unsupportedReview } = unsupportedGolden as typeof unsupportedGolden & { details: Record<string, unknown> };
     const unsupported = { ...plan, ...unsupportedReview, apply: { available: false, artifactRetained: false, code: 'unknown_actions', reason: 'This plan contains 2 change(s) with an action combination Hclaro does not support (1 resource, 1 output).' } } as unknown as Plan;
-    serve(url => url.endsWith(`/plans/${planId}`) ? Response.json(unsupported) : undefined, url => { const m = url.match(/changes\/([0-9a-f]{32})$/); return m ? Response.json(unsupportedDetails[m[1]]) : undefined; });
+    serve(url => url.endsWith(`/plans/${planId}`) ? Response.json(unsupported) : undefined, url => { const m = url.match(/changes\/([0-9a-f]{32})(\?console=1)?$/); return m ? Response.json(unsupportedDetails[m[1]]) : undefined; });
     view();
     const banner = await screen.findByText('Apply unavailable: unsupported actions.');
     expect(banner.closest('[role="alert"]')).toHaveTextContent('does not support (1 resource, 1 output)');

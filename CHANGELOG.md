@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Added:
+- Settings › Execution profiles lists Google Cloud and Azure settings and the Add form has a Cloud choice (AWS, Google Cloud, Azure); it was AWS only.
+- Open in cloud console (M36-05): the resource inspector, the Graph node panel (single-instance nodes) and Plan Review change details link AWS (about 20 types, and any type with an ARN, marked generic), Google Cloud (about 16 types) and Azure (any `azurerm_*` resource with an ARM ID) resources to their console. The server builds the link from redacted attributes, so a hidden ID, ARN or project gives no link. Turn it off in Settings › Console links; it is never offered under `--strict-local`.
+
 Fixed:
 - Scanner detection waits up to 30 seconds for `--version` (was 10), because Checkov can take 12 seconds to start and then showed "version could not be read"; the three scanners are now checked in parallel, so a slow one does not delay the others.
 

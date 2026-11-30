@@ -18,6 +18,7 @@ import { EmptyState } from '../components/EmptyState';
 import { Disclosure } from '../components/Disclosure';
 import { Segmented } from '../components/Segmented';
 import { Popover } from '../components/Menu';
+import { ResourceConsoleLink } from '../components/ConsoleLink';
 
 const kindLabels: Record<string, string> = {
   resource: 'Resource',
@@ -279,7 +280,7 @@ function GraphResult({ scope, graph, command, planPicker, focus, regenerate, can
        {view.nodes.length === 0 ? <div className="empty-state"><Boxes size={26} /><h2>No nodes match these filters</h2></div> : mode === 'canvas' ? <GraphCanvas nodes={view.nodes} edges={view.edges} selected={selected} highlight={highlight} matches={matches} onSelect={choose} /> : <NodeList nodes={view.nodes} edges={view.edges} selected={selected} highlight={highlight} query={query} onSelect={choose} />}
        <Legend plan={!!graph.plan} />
       </section>
-      {selected && byId.has(selected) && <SelectionPanel node={byId.get(selected)!} byId={byId} impact={impact.data} loading={impact.isPending} error={impact.error?.message} plan={graph.plan?.id} clear={() => setPicked(null)} select={choose} openResource={openResource} openPlan={openPlan} copy={copy} />}
+      {selected && byId.has(selected) && <SelectionPanel scope={scope} node={byId.get(selected)!} byId={byId} impact={impact.data} loading={impact.isPending} error={impact.error?.message} plan={graph.plan?.id} clear={() => setPicked(null)} select={choose} openResource={openResource} openPlan={openPlan} copy={copy} />}
      </div>
     </>}
    </>}
@@ -517,7 +518,8 @@ function ChangeList({ changes, byId, select }: { changes: PlannedChange[]; byId:
 }
 
 // The SELECTED panel (§4.4b): the counts and Clear selection first, then what the node reaches.
-function SelectionPanel({ node, byId, impact, loading, error, plan, clear, select, openResource, openPlan, copy }: {
+function SelectionPanel({ scope, node, byId, impact, loading, error, plan, clear, select, openResource, openPlan, copy }: {
+  scope: PlanScope;
   node: GraphNode;
   byId: Map<string, GraphNode>;
   impact?: GraphImpact;
@@ -554,7 +556,7 @@ function SelectionPanel({ node, byId, impact, loading, error, plan, clear, selec
     {node.provider && <div><dt>Provider</dt><dd className="mono">{node.provider}</dd></div>}
     {(node.nodeKind === 'resource' || node.nodeKind === 'data') && <div><dt>Recorded instances</dt><dd>{node.instanceCount}</dd></div>}
    </dl>
-   {node.instances && node.instances.length > 0 && <section><h3>Open in Resources</h3><ul className="graph-refs">{node.instances.map(i => <li key={i.resourceId}><button className="link-button mono" onClick={() => openResource(i.resourceId)}>{i.address}</button><ArrowRight size={12} /></li>)}</ul>{node.instanceCount > node.instances.length && <p className="muted">and {node.instanceCount - node.instances.length} more</p>}</section>}
+   {node.instances && node.instances.length > 0 && <section><h3>Open in Resources</h3>{node.instances.length === 1 && <ResourceConsoleLink scope={scope} resourceId={node.instances[0].resourceId} />}<ul className="graph-refs">{node.instances.map(i => <li key={i.resourceId}><button className="link-button mono" onClick={() => openResource(i.resourceId)}>{i.address}</button><ArrowRight size={12} /></li>)}</ul>{node.instanceCount > node.instances.length && <p className="muted">and {node.instanceCount - node.instances.length} more</p>}</section>}
    {node.planned && node.planned.length > 0 && plan && <section><h3>Planned for this node</h3><ChangeList changes={node.planned} byId={byId} select={select} /><Button variant="outline" size="small" onClick={() => openPlan(plan)}>View in Plans<ArrowRight size={12} /></Button></section>}
    {loading ? <div className="empty-state" role="status"><LoaderCircle className="spin" />Analyzing…</div> : error ? <p className="dialog-error" role="alert">{error}</p> : impact && <>
     <section className="graph-impact" aria-label="Potential impact">

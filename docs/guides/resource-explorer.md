@@ -19,3 +19,13 @@ The sidebar follows the usual order of work: the **project switcher** and the Te
 - Items that do not apply are disabled with the reason as their tooltip, for example the workflows of a read-only Hub workspace.
 - Switching project never runs a command. If the switch would discard a replacement selection or an import prepared from discovery in this tab, Hclaro asks first.
 - **Collapse sidebar** keeps an icon-only rail with labels on hover and keyboard focus (Escape hides them); the choice is saved with the display preferences. Below 900 px the sidebar is a drawer opened from the menu button and closed with Escape, the close button or a click outside.
+
+## Open in cloud console
+
+The inspector, the Graph node panel (for a node with one recorded instance) and an expanded Plan Review row (for an object already in state, not a create or import) show **Open in AWS Console**, **Open in Google Cloud Console** or **Open in Azure Portal** when Hclaro can build the link. The link opens in your browser with the resource ID and its region, project or subscription in it, in whatever session your browser already has; Hclaro does not sign in or switch accounts.
+
+- **AWS:** about 20 common types (EC2, S3, RDS, Lambda, IAM roles, VPC, subnets, security groups, load balancers, EKS, ECS, ECR, DynamoDB, SQS, SNS, CloudWatch log groups, Route 53, CloudFront, KMS, Secrets Manager, SSM parameters); any other AWS type with an `arn` gets a link marked "generic". China and GovCloud use their own console hosts, taken from the ARN or region.
+- **Google Cloud:** about 16 common types (Compute Engine instances, disks, networks, subnetworks and firewalls, Cloud Storage, Cloud SQL, GKE, Cloud Functions, Cloud Run, Pub/Sub, service accounts, Secret Manager, Cloud DNS, BigQuery datasets). It needs the resource's `project`; other types get no link.
+- **Azure:** every `azurerm_*` resource whose `id` is an Azure resource ID opens in the public Azure Portal. If the workspace was opened with an execution profile that names an Azure tenant, the link opens in that tenant (also for a plan made under that profile); otherwise it uses the portal's default tenant. Hclaro does not run `az` to look the tenant up. Sovereign-cloud portals (Azure US Government, China) are not detected.
+- The server builds each link from the already-redacted attributes. If a needed value is hidden or missing, there is no link.
+- Turn all of them off in **Settings › Console links**. They are also never offered when Hclaro starts with `--strict-local`.

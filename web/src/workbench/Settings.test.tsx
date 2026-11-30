@@ -31,7 +31,7 @@ afterEach(() => {
 const change = vi.fn();
 function settings(project?: { id: string; name: string }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><SettingsPanel preferences={{ theme: 'system', density: 'comfortable', grouping: 'module', editor: 'vscode', sidebar: 'expanded' }} changePreference={change} project={project} /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><SettingsPanel preferences={{ theme: 'system', density: 'comfortable', grouping: 'module', editor: 'vscode', sidebar: 'expanded', consoleLinks: true }} changePreference={change} project={project} /></QueryClientProvider>);
 }
 
 describe('Settings (§4.7)', () => {
@@ -62,6 +62,30 @@ describe('Settings (§4.7)', () => {
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]).toMatchObject({ method: 'POST', url: expect.stringMatching(new RegExp(`/projects/${projectId}/execution-profiles$`)), body: { name: 'Dev', awsProfile: 'dev-sso', awsRegion: 'eu-central-1', varFiles: [], envNames: [] } });
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue(''));
+  });
+
+  it('adds a Google Cloud or Azure profile with that cloud\'s fields only', async () => {
+    const user = userEvent.setup();
+    settings({ id: projectId, name: 'network' });
+    await screen.findByRole('list', { name: 'Execution profiles' });
+    const add = screen.getByRole('button', { name: 'Add profile' });
+    await user.type(screen.getByLabelText('Name'), 'gcp-dev');
+    await user.selectOptions(screen.getByLabelText('Cloud'), 'gcp');
+    expect(screen.queryByLabelText('AWS profile')).toBeNull();
+    expect(add).toBeDisabled();
+    await user.type(screen.getByLabelText('Project ID'), 'my-project-123456');
+    await user.click(add);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toMatchObject({ method: 'POST', body: { name: 'gcp-dev', gcpProject: 'my-project-123456', gcpConfiguration: '', gcpRegion: '' } });
+    expect((calls[0].body as Record<string, unknown>).awsProfile).toBe('');
+    await user.type(screen.getByLabelText('Name'), 'az-dev');
+    await user.selectOptions(screen.getByLabelText('Cloud'), 'azure');
+    expect(add).toBeDisabled();
+    await user.type(screen.getByLabelText('Subscription ID'), '00000000-1111-2222-3333-444444444444');
+    await user.type(screen.getByLabelText('Tenant ID'), 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+    await user.click(add);
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]).toMatchObject({ body: { name: 'az-dev', azureSubscription: '00000000-1111-2222-3333-444444444444', azureTenant: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' } });
   });
 
   it('removes a profile after a second click, with its revision', async () => {

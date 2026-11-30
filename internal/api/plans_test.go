@@ -39,6 +39,10 @@ type planServer struct {
 }
 
 func newPlanServer(t *testing.T, fake *enginetest.Fake) *planServer {
+	return newPlanServerWith(t, fake, &Services{})
+}
+
+func newPlanServerWith(t *testing.T, fake *enginetest.Fake, services *Services) *planServer {
 	t.Helper()
 	fake.VersionValue, fake.WorkspaceValue, fake.StateJSON = "1.9.8", "demo", fixtures.State
 	store := workspace.New(workspace.Info{Project: "demo", Initialized: true, Backend: "local", ExecutionMode: "local-cli"})
@@ -46,7 +50,6 @@ func newPlanServer(t *testing.T, fake *enginetest.Fake) *planServer {
 	manager := operations.New(store, fake, t.TempDir(), operations.Deps{})
 	manager.TempDir = t.TempDir()
 	t.Cleanup(func() { manager.Close(5 * time.Second) })
-	services := &Services{}
 	return &planServer{t, Handler(store, manager, nil, services, fstest.MapFS{"index.html": {Data: []byte("app")}}, host, session, csrf, "test"), fake, manager, services}
 }
 
@@ -450,5 +453,50 @@ func TestPlanRefusedWhileStateLocked(t *testing.T) {
 	}
 	if strings.Contains(strings.Join(s.fake.Calls(), ","), "plan") {
 		t.Fatal("a plan ran on unread state")
+	}
+}
+
+// Plan Review change details carry a console link only for objects already in state, only when
+// asked, and never under strict local-only mode (M36-05).
+func TestPlanChangeConsoleLink(t *testing.T) {
+	changeID := func(s *planServer, planID, address string) string {
+		for _, c := range decode[struct {
+			Changes []struct{ ID, Address string }
+		}](t, s.do("GET", "/api/v1/plans/"+planID, "")).Changes {
+			if c.Address == address {
+				return c.ID
+			}
+		}
+		t.Fatalf("no change %s", address)
+		return ""
+	}
+	const subnet = "https://eu-central-1.console.aws.amazon.com/vpcconsole/home?region=eu-central-1#SubnetDetails:subnetId="
+	for _, tc := range []struct {
+		name    string
+		on      bool
+		query   string
+		address string
+		want    bool
+	}{
+		{"update in state", true, "?console=1", "module.network.aws_subnet.main[0]", true},
+		{"setting off", true, "", "module.network.aws_subnet.main[0]", false},
+		{"strict local-only", false, "?console=1", "module.network.aws_subnet.main[0]", false},
+		{"create is not in state", true, "?console=1", "aws_s3_bucket.logs", false},
+		{"other provider", true, "?console=1", "random_password.unused", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newPlanServerWith(t, &enginetest.Fake{Lines: bytes.Split(bytes.TrimSpace(fixtures.PlanLog), []byte("\n")), PlanJSON: fixtures.PlanAllActions}, &Services{ConsoleLinks: tc.on})
+			w := s.do("POST", "/api/v1/plans", `{"acknowledgeBackendAccess":true}`)
+			if w.Code != 202 || s.wait(decode[operations.Operation](t, w).ID).Status != operations.Succeeded {
+				t.Fatalf("plan %d %s", w.Code, w.Body.String())
+			}
+			plans := decode[struct{ Plans []struct{ ID string } }](t, s.do("GET", "/api/v1/plans", ""))
+			planID := plans.Plans[0].ID
+			w = s.do("GET", "/api/v1/plans/"+planID+"/changes/"+changeID(s, planID, tc.address)+tc.query, "")
+			body := decode[struct{ Console *struct{ URL string } }](t, w)
+			if (body.Console != nil) != tc.want || (tc.want && !strings.HasPrefix(body.Console.URL, subnet+"demo-network-")) {
+				t.Fatalf("%s: %s", tc.address, w.Body.String())
+			}
+		})
 	}
 }

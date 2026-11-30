@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hclaro/internal/consolelink"
 	"net/http"
 	"strconv"
 	"time"
@@ -100,7 +101,7 @@ func launchOptionsContext(hub *projects.Hub, snap workspace.Snapshot, profileID 
 	return context, projectID, profileError
 }
 
-func planRoutes(mux *http.ServeMux, store *workspace.Store, manager *operations.Manager, inits *operations.Inits, hub *projects.Hub, csrf, version string) {
+func planRoutes(mux *http.ServeMux, store *workspace.Store, manager *operations.Manager, inits *operations.Inits, hub *projects.Hub, csrf, version string, consoleLinks bool) {
 	mux.HandleFunc("GET /api/v1/session", func(w http.ResponseWriter, r *http.Request) {
 		// Capabilities tell the UI which optional features the server enables; the server
 		// still enforces each one on every request.
@@ -136,7 +137,7 @@ func planRoutes(mux *http.ServeMux, store *workspace.Store, manager *operations.
 			writeJSON(w, 202, map[string]string{"status": "loading"})
 		}
 	})
-	execRoutes(mux, "/api/v1", nil, launchSourceOf(manager, inits))
+	execRoutes(mux, "/api/v1", nil, launchSourceOf(manager, inits), consoleLinks)
 }
 
 func decodeBody(w http.ResponseWriter, r *http.Request, body any) bool {
@@ -232,7 +233,7 @@ const applyTimeout = inspectTimeout
 // launch project (hub nil) and "/api/v1/contexts/{cid}" for Hub workspaces. Hub routes check
 // the scoped execution switch and the {cid} context before reading the body. Requests carry
 // no path, executable, argv, flag, environment value, -target or plan file.
-func execRoutes(mux *http.ServeMux, prefix string, hub *projects.Hub, source sourceOf) {
+func execRoutes(mux *http.ServeMux, prefix string, hub *projects.Hub, source sourceOf, consoleLinks bool) {
 	handle := routesUnder(mux, prefix, hub)
 	handle("POST /plans", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
@@ -406,6 +407,17 @@ func execRoutes(mux *http.ServeMux, prefix string, hub *projects.Hub, source sou
 		if !ids.Valid(change) || !found {
 			errorJSON(w, 404, "change_not_found")
 			return
+		}
+		// A create or an import has no recorded object yet, so it gets no link.
+		if consoleLinks && r.URL.Query().Get("console") == "1" && detail.Deposed == "" && detail.Action != "create" && !detail.Importing {
+			for _, res := range src.Snapshot().Index.Resources {
+				if res.Address == detail.Address {
+					if link, ok := consolelink.Build(res.Provider, res.Type, res.Attributes, planTenant(p)); ok {
+						detail.Console = &link
+					}
+					break
+				}
+			}
 		}
 		writeJSON(w, 200, detail)
 	})
@@ -583,4 +595,12 @@ type preflightResponse struct {
 type approvalResponse struct {
 	operations.Approval
 	Scope *projects.ScopeView `json:"scope,omitempty"`
+}
+
+// planTenant is the Azure tenant of the profile a plan was made under ("" for the inherited context).
+func planTenant(p *operations.Plan) string {
+	if p.Context == nil {
+		return ""
+	}
+	return p.Context.AzureTenant
 }

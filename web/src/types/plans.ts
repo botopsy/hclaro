@@ -1,5 +1,6 @@
 import type { ExecutionContext, ExecutionSummary } from './profiles';
 import type { ImportTarget } from './imports';
+import type { ConsoleLink } from './workspace';
 import type { PlanSourceFingerprint, SourceStatus } from './git';
 import type { ToolResult } from './tools';
 import type { WorkspaceResult } from './hub';
@@ -143,6 +144,7 @@ export type AttributeChange = {
   forcesReplacement?: boolean;
 };
 export type ChangeDetail = PlanChange & {
+  console?: ConsoleLink;
   attributes: AttributeChange[];
   truncated?: boolean;
   before: unknown;

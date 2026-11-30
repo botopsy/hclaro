@@ -73,7 +73,7 @@ func projectError(w http.ResponseWriter, hub *projects.Hub, err error) {
 	}
 }
 
-func projectRoutes(mux *http.ServeMux, hub *projects.Hub) {
+func projectRoutes(mux *http.ServeMux, hub *projects.Hub, consoleLinks bool) {
 	mux.HandleFunc("GET /api/v1/projects", func(w http.ResponseWriter, r *http.Request) {
 		list, err := hub.List()
 		status, notice, path := hub.Registry.Status()
@@ -220,7 +220,7 @@ func projectRoutes(mux *http.ServeMux, hub *projects.Hub) {
 	workspaceRoutes(mux, hub)
 	toolRoutes(mux, hub)
 	scannerRoutes(mux, hub)
-	scopedRoutes(mux, hub)
+	scopedRoutes(mux, hub, consoleLinks)
 	revealRoutes(mux, hub)
 	outputRoutes(mux, hub)
 	scopedImportRoutes(mux, hub)
@@ -261,7 +261,11 @@ func projectRoutes(mux *http.ServeMux, hub *projects.Hub) {
 	})
 	mux.HandleFunc("GET /api/v1/contexts/{cid}/resources/{rid}", func(w http.ResponseWriter, r *http.Request) {
 		if c := contextOf(w, r); c != nil {
-			resourceDetail(w, c.Snapshot(), r.PathValue("rid"))
+			tenant := ""
+			if c.Execution != nil {
+				tenant = c.Execution.AzureTenant
+			}
+			resourceDetail(w, c.Snapshot(), r.PathValue("rid"), consoleLinks && r.URL.Query().Get("console") == "1", tenant)
 		}
 	})
 }

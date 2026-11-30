@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hclaro/internal/consolelink"
 	"io"
 	"reflect"
 	"regexp"
@@ -35,6 +36,8 @@ type Resource struct {
 	Attributes any    `json:"attributes"`
 	// KeyAttributes is set only on list rows, from the redacted Attributes (see Summary).
 	KeyAttributes string `json:"keyAttributes,omitempty"`
+	// Console is set only on a detail response that asked for it (M36-05).
+	Console *consolelink.Link `json:"console,omitempty"`
 }
 
 type Module struct {

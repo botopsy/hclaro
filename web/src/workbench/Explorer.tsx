@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { Box, Braces, Copy, Database, LoaderCircle, LockKeyhole, X } from 'lucide-react';
 import { Button } from '../components/ui/button';
+import { ConsoleAnchor } from '../components/ConsoleLink';
 import { Drawer } from '../components/Drawer';
 import { JsonTree, type RevealFn } from '../components/JsonTree';
 import { DataTable, type Column, type Density, type RowGroup } from '../components/DataTable';
@@ -137,6 +138,7 @@ export function Inspector({
         void copy(resource.address, 'Address');
       }}><Copy size={13} /></Button></div><code>{resource.address}</code></div>
     <dl className="metadata"><div><dt>Provider</dt><dd className="mono">{resource.provider || 'Not recorded'}</dd></div><div><dt>Module</dt><dd className="mono">{resource.module || 'Root module'}</dd></div><div><dt>Instance key</dt><dd className="mono">{resource.index === undefined ? '—' : JSON.stringify(resource.index)}</dd></div><div><dt>Drift</dt><dd><Chip tone={drift.tone}>{drift.label}</Chip></dd></div></dl>
+    {resource.console && <ConsoleAnchor link={resource.console} />}
     {source && <SourceLink prefix={source.prefix} sourcePath={source.path} editor={editor} notify={notify} />}
     <AskAI scope={ai} request={{ kind: 'resource', resourceId: resource.id }} label="Review with AI" />
     <div className="attributes-header"><h3>Attributes</h3><Button variant="ghost" size="icon" aria-label="Copy redacted JSON" onClick={() => {

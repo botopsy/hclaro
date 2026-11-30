@@ -43,6 +43,7 @@ Full details: [SECURITY.md](../../SECURITY.md).
 
 ## Known limitations
 
+- Open in cloud console covers fixed lists of AWS (about 20 types plus a generic ARN link) and Google Cloud (about 16 types) resources, and every Azure resource with an ARM ID in the public portal. It is shown in the resource inspector, the graph panel (nodes with one recorded instance) and plan review details for objects already in state (not creates, imports or deposed objects).
 - Only locally executed workspaces can be planned and applied; remote/cloud execution backends are read-only.
 - Workspaces opened from the Workspace Hub can be planned and applied by default: plans, replacements, imports (through a reviewed plan), applies, drift scans, dependency graphs and AWS cloud discovery. This was run with real engines on the local backend only (rows HUB-02 to HUB-17); remote backends, other engine pairs and the remaining risks in the qualification record are not covered. `--no-hub-execution` keeps Hub workspaces read-only, so these run only for the project you start Hclaro in.
 - With Hub execution on, known limitations (M26.08): cost estimates are available only for the project Hclaro was started in (a Hub plan's Cost estimate tab says so); a Hub workspace that keeps a reviewed plan is not closed to make room, so with four such workspaces another one cannot plan until a plan is applied, expires (1 hour) or its workspace is read again; and there is no UI button yet to close a workspace view (`DELETE /api/v1/contexts/{id}` exists).
