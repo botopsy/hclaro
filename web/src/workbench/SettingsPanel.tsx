@@ -44,12 +44,22 @@ export function SettingsPanel({
 }
 
 // ProfilesSetting lists the open project's execution profiles with Remove and an inline Add form
-// (name, AWS profile, region) that posts to the project's endpoint. Profiles hold names only,
+// (name, cloud and its account settings) that posts to the project's endpoint. Profiles hold names only,
 // never credentials; the other options stay in Manage profiles… of the Profile menu.
+type Cloud = 'aws' | 'gcp' | 'azure';
+// The fields the Add form shows per cloud: [profile key, label, max length, placeholder].
+const cloudFields: Record<Cloud, [string, string, number, string][]> = {
+  aws: [['awsProfile', 'AWS profile', 64, 'from ~/.aws/config'], ['awsRegion', 'Region', 32, 'optional']],
+  gcp: [['gcpConfiguration', 'gcloud configuration', 63, 'optional'], ['gcpProject', 'Project ID', 30, 'my-project-123456'], ['gcpRegion', 'Region', 32, 'optional']],
+  azure: [['azureSubscription', 'Subscription ID', 36, 'GUID, not the name'], ['azureTenant', 'Tenant ID', 36, 'optional'], ['azureLocation', 'Location', 30, 'optional']]
+};
+const cloudNames: Record<Cloud, string> = { aws: 'AWS', gcp: 'Google Cloud', azure: 'Azure' };
+// A profile needs the cloud's main identifier, as AWS needed its profile name.
+const cloudReady = (cloud: Cloud, v: Record<string, string>) => cloud === 'aws' ? !!v.awsProfile : cloud === 'gcp' ? !!(v.gcpProject || v.gcpConfiguration) : !!v.azureSubscription;
 function ProfilesSetting({ project }: { project?: { id: string; name: string } }) {
   const client = useQueryClient();
   const profiles = useQuery(profilesQuery(project?.id));
-  const [form, setForm] = useState({ name: '', awsProfile: '', awsRegion: '' });
+  const [form, setForm] = useState<{ name: string; cloud: Cloud } & Record<string, string>>({ name: '', cloud: 'aws' });
   const [confirm, setConfirm] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -75,11 +85,11 @@ function ProfilesSetting({ project }: { project?: { id: string; name: string } }
       setBusy(false);
     }
   }
-  return <div className="setting-row setting-stack"><div><h2>Execution profiles for {project.name}</h2><p>The AWS profile and region used for plans, drift checks and tools in this project. Hclaro stores names and settings, never secrets.</p></div>
+  return <div className="setting-row setting-stack"><div><h2>Execution profiles for {project.name}</h2><p>The cloud account (an AWS profile and region, a gcloud configuration and project, or an Azure subscription and tenant) used for plans, drift checks and tools in this project. Hclaro stores names and settings, never secrets.</p></div>
    {profiles.data?.notice && <p className="plan-warning" role="note">{profiles.data.notice}</p>}
    {profiles.isPending ? <p className="muted" role="status"><LoaderCircle className="spin" size={13} /> Loading profiles…</p> : profiles.error ? <p className="dialog-error" role="alert">{errorMessage(profiles.error)}</p> : <ul className="settings-profiles" aria-label="Execution profiles">
     <li><strong>None (inherited environment)</strong><span className="muted">Uses the environment Hclaro started with</span></li>
-    {list.map(p => <li key={p.id}><strong>{p.name}</strong><span className="muted mono">{[p.awsProfile ? `AWS_PROFILE=${p.awsProfile}` : 'No AWS profile', p.awsRegion].filter(Boolean).join(' · ')}</span>
+    {list.map(p => <li key={p.id}><strong>{p.name}</strong><span className="muted mono">{[p.awsProfile && `AWS_PROFILE=${p.awsProfile}`, p.awsRegion, p.gcpProject && `GCP ${p.gcpProject}`, p.gcpConfiguration && `gcloud ${p.gcpConfiguration}`, p.gcpRegion, p.azureSubscription && `Azure ${p.azureSubscription}`, p.azureTenant && `tenant ${p.azureTenant}`, p.azureLocation].filter(Boolean).join(' · ') || 'No cloud account set'}</span>
      {confirm === p.id ? <Button size="small" variant="outline" disabled={busy} onClick={() => void act(async () => {
          await send('DELETE', `${base}/${p.id}`, { expectedRevision: p.revision });
          setConfirm(undefined);
@@ -89,14 +99,14 @@ function ProfilesSetting({ project }: { project?: { id: string; name: string } }
    <form className="settings-profile-form" aria-label="Add a profile" onSubmit={e => {
        e.preventDefault();
        void act(async () => {
-         await send('POST', base, { ...blankProfile, name, awsProfile: form.awsProfile.trim(), awsRegion: form.awsRegion.trim() });
-         setForm({ name: '', awsProfile: '', awsRegion: '' });
+         await send('POST', base, { ...blankProfile, name, ...Object.fromEntries(cloudFields[form.cloud].map(([key]) => [key, (form[key] ?? '').trim()])) });
+         setForm({ name: '', cloud: form.cloud });
        }, 'The profile could not be added.');
      }}>
     <label className="field"><span>Name</span><input value={form.name} maxLength={60} placeholder="prod-readonly" aria-invalid={taken} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
-    <label className="field"><span>AWS profile</span><input className="mono" value={form.awsProfile} maxLength={64} placeholder="from ~/.aws/config" autoComplete="off" onChange={e => setForm({ ...form, awsProfile: e.target.value })} /></label>
-    <label className="field"><span>Region</span><input className="mono" value={form.awsRegion} maxLength={32} placeholder="optional" autoComplete="off" onChange={e => setForm({ ...form, awsRegion: e.target.value })} /></label>
-    <Button type="submit" variant="outline" disabled={readOnly || busy || !name || !form.awsProfile.trim() || taken}><Plus size={14} />Add profile</Button>
+    <label className="field"><span>Cloud</span><select aria-label="Cloud" value={form.cloud} onChange={e => setForm({ name: form.name, cloud: e.target.value as Cloud })}>{(Object.keys(cloudNames) as Cloud[]).map(c => <option key={c} value={c}>{cloudNames[c]}</option>)}</select></label>
+    {cloudFields[form.cloud].map(([key, label, max, placeholder]) => <label className="field" key={key}><span>{label}</span><input className="mono" value={form[key] ?? ''} maxLength={max} placeholder={placeholder} autoComplete="off" onChange={e => setForm({ ...form, [key]: e.target.value })} /></label>)}
+    <Button type="submit" variant="outline" disabled={readOnly || busy || !name || !cloudReady(form.cloud, Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()]))) || taken}><Plus size={14} />Add profile</Button>
    </form>
    {taken && <p className="dialog-error" role="alert">This project already has a profile named {name}.</p>}
    {error && <p className="dialog-error" role="alert">{error}</p>}
