@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -100,7 +101,8 @@ func TestPrefsPersistOwnerOnly(t *testing.T) {
 	if !again.Enabled() {
 		t.Fatal("not persisted")
 	}
-	if fi, _ := os.Stat(filepath.Join(dir, prefsFile)); fi.Mode().Perm() != 0o600 {
+	// Windows has no Unix permission bits.
+	if fi, _ := os.Stat(filepath.Join(dir, prefsFile)); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Fatalf("mode %v", fi.Mode())
 	}
 	strict := &Service{Strict: true}
