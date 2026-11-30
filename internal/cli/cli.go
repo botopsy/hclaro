@@ -29,6 +29,7 @@ import (
 	"hclaro/internal/preflight"
 	"hclaro/internal/profiles"
 	"hclaro/internal/projects"
+	"hclaro/internal/provcheck"
 	"hclaro/internal/scanners"
 	"hclaro/internal/security"
 	"hclaro/internal/ui"
@@ -324,6 +325,8 @@ func Run(ctx context.Context, o Options, output io.Writer, version string) error
 		Bootstrap: boot,
 		// Console links (M36-05): hidden under strict local-only mode, one simple rule.
 		ConsoleLinks: !o.StrictLocal,
+		// Provider version checks (M36-04): opt-in per click, off under strict local-only mode.
+		ProviderChecks: &provcheck.Service{Strict: o.StrictLocal},
 		// AI assistance (AI-01.03, AI-01.04, AI-01.14): on by default unless turned off in Settings
 		// (saved in ai.json); being on starts no assistant and shares nothing without a click (assistants
 		// are detected only on request). Codex runs only on macOS behind its gates and local self-check
@@ -347,6 +350,7 @@ func Run(ctx context.Context, o Options, output io.Writer, version string) error
 		// Saved conversations (AI-01.11): opt-in per conversation, in the configuration folder;
 		// expired ones are deleted now.
 		services.Assist.UsePrefs(dir)
+		services.ProviderChecks.UsePrefs(dir)
 		services.Assist.Store = assist.OpenStore(dir, time.Now())
 	}
 	// A closed, reloaded or evicted Hub context takes its AI packages and conversations with it.

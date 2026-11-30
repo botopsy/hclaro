@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"hclaro/internal/engine"
+	"hclaro/internal/lockfile"
 	"hclaro/internal/state"
 	"hclaro/internal/tfpolicy"
 )
@@ -32,16 +33,18 @@ type Capabilities struct {
 	ImportReason            string `json:"importReason,omitempty"`
 }
 type Info struct {
-	Project       string       `json:"project"`
-	Engine        string       `json:"engine"`
-	Version       string       `json:"version"`
-	Workspace     string       `json:"workspace"`
-	Backend       string       `json:"backend"`
-	ExecutionMode string       `json:"executionMode"`
-	Initialized   bool         `json:"initialized"`
-	ProviderLock  bool         `json:"providerLock"`
-	Capabilities  Capabilities `json:"capabilities"`
-	Warnings      []string     `json:"warnings"`
+	Project       string                       `json:"project"`
+	Engine        string                       `json:"engine"`
+	Version       string                       `json:"version"`
+	Workspace     string                       `json:"workspace"`
+	Backend       string                       `json:"backend"`
+	ExecutionMode string                       `json:"executionMode"`
+	Initialized   bool                         `json:"initialized"`
+	ProviderLock  bool                         `json:"providerLock"`
+	Locks         map[string]lockfile.Provider `json:"locks,omitempty"`
+	LockError     bool                         `json:"lockError,omitempty"`
+	Capabilities  Capabilities                 `json:"capabilities"`
+	Warnings      []string                     `json:"warnings"`
 }
 type Diagnostic struct {
 	Code    string `json:"code"`
@@ -151,6 +154,12 @@ func Inspect(root string) Info {
 		name = "Local project"
 	}
 	info := Info{Project: name, Backend: "unknown", ExecutionMode: "unsupported", ProviderLock: fileExists(filepath.Join(root, ".terraform.lock.hcl")), Warnings: []string{"Snapshot of recorded state, not live cloud inventory. State reads may contact the configured backend and load installed provider plugins."}}
+	if info.ProviderLock {
+		var err error
+		if info.Locks, err = lockfile.Read(root); err != nil {
+			info.LockError = true
+		}
+	}
 	data := os.Getenv("TF_DATA_DIR")
 	if data == "" {
 		data = ".terraform"

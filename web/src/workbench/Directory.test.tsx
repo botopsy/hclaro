@@ -47,3 +47,19 @@ describe('Providers', () => {
     expect(screen.queryByText('Unknown: no lockfile')).not.toBeInTheDocument();
   });
 });
+
+describe('Providers locked versions', () => {
+  const aws = 'registry.terraform.io/hashicorp/aws';
+  const locks = { [aws]: { version: '5.31.0', constraints: '~> 5.0' } };
+  it('shows the locked version, and a note only when it breaks a configuration constraint', () => {
+    const { rerender } = render(<ProvidersGrid providers={{ [aws]: 3 }} lockfile locks={locks} required={{ [aws]: ['~> 5.0'] }} open={vi.fn()} />);
+    expect(screen.getByText('5.31.0')).toHaveClass('mono');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    rerender(<ProvidersGrid providers={{ [aws]: 3 }} lockfile locks={locks} required={{ [aws]: ['~> 6.0'] }} open={vi.fn()} />);
+    expect(screen.getByRole('note')).toHaveTextContent('Lock does not match constraint, run init -upgrade');
+  });
+  it('says the lockfile could not be read, with no version', () => {
+    render(<ProvidersGrid providers={{ [aws]: 3 }} lockfile lockError open={vi.fn()} />);
+    expect(screen.getByText('Lockfile could not be read')).toHaveClass('tone-warn');
+  });
+});

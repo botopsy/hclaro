@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,6 +32,7 @@ const change = vi.fn();
 function settings(project?: { id: string; name: string }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><SettingsPanel preferences={{ theme: 'system', density: 'comfortable', grouping: 'module', editor: 'vscode', sidebar: 'expanded', consoleLinks: true }} changePreference={change} project={project} /></QueryClientProvider>);
+  fireEvent.click(screen.getByRole('tab', { name: 'Execution profiles' }));
 }
 
 describe('Settings (§4.7)', () => {
@@ -107,6 +108,7 @@ describe('Settings (§4.7)', () => {
   it('offers By type as a default grouping and About links', async () => {
     const user = userEvent.setup();
     settings();
+    await user.click(screen.getByRole('tab', { name: 'General' }));
     await user.selectOptions(screen.getByLabelText('Default grouping'), 'type');
     expect(change).toHaveBeenCalledWith({ grouping: 'type' });
     expect(screen.getByRole('link', { name: 'Report a bug' })).toHaveAttribute('rel', 'noopener noreferrer');

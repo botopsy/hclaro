@@ -301,6 +301,8 @@
 }
 
 .settings-security {
+  border: 1px solid var(--border);
+  border-radius: 12px;
   background: var(--inset);
   gap: 15px;
   padding: 28px;
@@ -325,4 +327,17 @@
 
 .spin {
   animation: 1.2s linear infinite spin;
+}
+
+.directory-card .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: auto; }
+.directory-card .link-button:disabled { opacity: 0.6; cursor: default; }
+
+.settings-tabs { margin-bottom: 14px; flex-wrap: wrap; }
+.settings-page .settings-security { margin-top: 18px; }
+
+.settings-tabs > button[aria-selected="true"] {
+  background: var(--surface-hover);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--accent-text), var(--shadow-sm);
 }

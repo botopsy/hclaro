@@ -1,6 +1,12 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { FolderTree, Network } from 'lucide-react';
+import { send } from '../api';
+import { errorMessage } from '../lib/errorMessage';
+import { providerChecksQuery, type ProviderCheck } from '../lib/providerChecks';
 import type { Module } from '../types';
 import { moduleName, providerName } from '../lib/format';
+import { behind, satisfies } from '../lib/constraint';
 
 // moduleCards is the root module plus one card per top-level module, each with every module nested under it.
 export function moduleCards(modules: Module[]) {
@@ -20,15 +26,54 @@ export function ModulesGrid({ modules, open }: { modules: Module[]; open: (addre
   </article>)}</div>;
 }
 
-export function ProvidersGrid({ providers, lockfile, open }: { providers: Record<string, number>; lockfile: boolean; open: (provider: string) => void }) {
-  return <div className="card-grid provider-grid">{Object.entries(providers).sort().map(([p, count]) => <article className="directory-card" key={p} aria-label={providerName(p)}>
+type LockedProvider = { version: string; constraints?: string };
+
+// ProvidersGrid shows the locked version from .terraform.lock.hcl. required lists the
+// configuration constraints per source from the latest Tools > Providers run (if there is one);
+// a locked version outside them gets a note.
+export function ProvidersGrid({ providers, lockfile, locks, lockError, required, checks, canCheck, checking, onCheck, open }: { providers: Record<string, number>; lockfile: boolean; locks?: Record<string, LockedProvider>; lockError?: boolean; required?: Record<string, string[]>; checks?: Record<string, ProviderCheck>; canCheck?: boolean; checking?: string; onCheck?: (source: string) => void; open: (provider: string) => void }) {
+  return <div className="card-grid provider-grid">{Object.entries(providers).sort().map(([p, count]) => {
+    const locked = locks?.[p];
+    const constraints = [...new Set(required?.[p] ?? [])];
+    const check = checks?.[p];
+    const mismatch = locked && constraints.some(c => satisfies(locked.version, c) === false);
+    return <article className="directory-card" key={p} aria-label={providerName(p)}>
     <header><span className="tile-icon" aria-hidden="true"><Network size={16} /></span><div><h2>{providerName(p)}</h2><span className="mono">{p || 'Provider not recorded'}</span></div></header>
     <dl>
-     {/* shortcut: the workspace API reports only whether the lockfile exists, not its versions; read them server-side when a backend task adds it. */}
-     <dt>Version</dt><dd className={lockfile ? 'muted' : 'tone-warn'}>{lockfile ? 'In .terraform.lock.hcl' : 'Unknown: no lockfile'}</dd>
-     <dt>Constraint</dt><dd className="muted">Run Tools › Providers</dd>
+     <dt>Version</dt>{locked ? <dd className="mono">{locked.version}</dd>
+      : <dd className="tone-warn">{!lockfile ? 'Unknown: no lockfile' : lockError ? 'Lockfile could not be read' : 'Not in the lockfile'}</dd>}
+     <dt>Constraint</dt><dd className={constraints.length ? 'mono' : 'muted'}>{constraints.length ? constraints.join(' and ') : 'Run Tools › Providers'}</dd>
      <dt>Resources</dt><dd>{count.toLocaleString()}</dd>
+     {check && <><dt>Latest</dt><dd className={check.latest ? 'mono' : 'muted'}>{check.latest ? <>{check.latest}{locked && behind(locked.version, check.latest) ? <span className="muted"> · {behind(locked.version, check.latest)}</span> : null}</> : check.skipped || check.error}</dd></>}
     </dl>
-    <button type="button" className="link-button" onClick={() => open(p)}>View resources →</button>
-  </article>)}</div>;
+    {mismatch && <p className="tone-warn" role="note">Lock does not match constraint, run init -upgrade</p>}
+    <div className="card-actions"><button type="button" className="link-button" onClick={() => open(p)}>View resources →</button>
+     {canCheck && onCheck && p && <button type="button" className="link-button" disabled={!!checking} title="Sends this provider's source name (such as hashicorp/aws) to the public registry, and nothing else." aria-label={`Check ${providerName(p)} for updates`} onClick={() => onCheck(p)}>{checking === p ? 'Checking…' : 'Check for updates'}</button>}</div>
+  </article>;
+  })}</div>;
+}
+
+// ProvidersView adds a per-provider "Check for updates" button when the opt-in setting is on.
+// Results live in this component only: leaving the page drops them, nothing is stored.
+export function ProvidersView({ engine, ...grid }: { engine: string } & Parameters<typeof ProvidersGrid>[0]) {
+  const state = useQuery(providerChecksQuery).data;
+  const [checks, setChecks] = useState<Record<string, ProviderCheck>>({});
+  const [checking, setChecking] = useState('');
+  const [error, setError] = useState('');
+  async function run(source: string) {
+    setChecking(source);
+    setError('');
+    try {
+      const r = await send<{ results: ProviderCheck[] }>('POST', 'provider-checks/run', { engine: engine.toLowerCase().includes('tofu') ? 'opentofu' : 'terraform', sources: [source] });
+      setChecks(c => ({ ...c, ...Object.fromEntries(r.results.map(x => [x.source, x])) }));
+    } catch (e) {
+      setError(errorMessage(e, 'Provider versions could not be checked.'));
+    } finally {
+      setChecking('');
+    }
+  }
+  return <>
+   {error && <p className="dialog-error" role="alert">{error}</p>}
+   <ProvidersGrid {...grid} checks={checks} canCheck={!!state?.available && state.enabled} checking={checking} onCheck={source => void run(source)} />
+  </>;
 }

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -90,7 +90,11 @@ describe.each(scopes)('AI handoff without Claude Code (%s)', (_, scope, prefix) 
   });
 });
 
-const settingsPanel = () => render(<QueryClientProvider client={client()}><SettingsPanel preferences={{ theme: 'system', density: 'comfortable', grouping: 'module', editor: 'vscode', sidebar: 'expanded', consoleLinks: true }} changePreference={() => {}} /></QueryClientProvider>);
+const settingsPanel = () => {
+  const view = render(<QueryClientProvider client={client()}><SettingsPanel preferences={{ theme: 'system', density: 'comfortable', grouping: 'module', editor: 'vscode', sidebar: 'expanded', consoleLinks: true }} changePreference={() => {}} /></QueryClientProvider>);
+  fireEvent.click(screen.getByRole('tab', { name: 'AI assistance' }));
+  return view;
+};
 const aiRow = () => screen.getByRole('heading', { name: 'AI assistance' }).closest('.setting-row') as HTMLElement;
 
 // AI-01.14: one sentence, a switch and a two-assistant picker; the rest waits in Details.

@@ -19,6 +19,7 @@ import (
 	"hclaro/internal/history"
 	"hclaro/internal/operations"
 	"hclaro/internal/projects"
+	"hclaro/internal/provcheck"
 	"hclaro/internal/security"
 	"hclaro/internal/state"
 	"hclaro/internal/update"
@@ -61,6 +62,9 @@ type Services struct {
 	// ConsoleLinks lets resource details carry an "Open in AWS Console" link on request
 	// (M36-05); false under --strict-local.
 	ConsoleLinks bool
+	// ProviderChecks looks up newer provider versions on the public registry, opt-in and on
+	// request (M36-04); nil disables it.
+	ProviderChecks *provcheck.Service
 }
 
 // Handler serves the API and embedded UI. hub is nil when the Workspace Hub is disabled;
@@ -82,6 +86,7 @@ func Handler(store *workspace.Store, manager *operations.Manager, hub *projects.
 	discoveryRoutes(mux, deps, manager, hub)
 	costRoutes(mux, deps, store, manager)
 	assistRoutes(mux, deps, store, manager, hub)
+	providerCheckRoutes(mux, deps.ProviderChecks)
 	mux.HandleFunc("GET /api/v1/update", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, 200, deps.Update.Status(r.Context()))
