@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
 import { api } from '../api';
+import { Button } from './ui/button';
 import { readJSON, storageKeys } from '../lib/storage';
 import { scopeKey, scopedPath, type PlanScope } from '../lib/scope';
 import type { ConsoleLink as Link, Resource } from '../types';
@@ -12,7 +13,7 @@ export const consoleLinksOn = () => (readJSON('local', storageKeys.preferences) 
 const clouds = { aws: ['AWS Console', 'AWS'], gcp: ['Google Cloud Console', 'Google Cloud'], azure: ['Azure Portal', 'Azure'] } as const;
 export function ConsoleAnchor({ link }: { link: Link }) {
   const [label, name] = clouds[link.cloud] ?? clouds.aws;
-  return <a className="console-link" href={link.url} target="_blank" rel="noopener noreferrer" title={`Opens ${name} in your browser. The resource ID and its project, region or subscription are in the link.`}>Open in {label}{link.generic ? ' (generic)' : ''} <ExternalLink size={12} aria-hidden="true" /></a>;
+  return <Button asChild variant="outline" size="small"><a className="console-link" href={link.url} target="_blank" rel="noopener noreferrer" title={`Opens ${name} in your browser. The resource ID and its project, region or subscription are in the link.`}><ExternalLink size={12} aria-hidden="true" />Open in {label}{link.generic ? ' (generic)' : ''}</a></Button>;
 }
 
 // For a recorded resource id (the graph panel): the same detail request, and cache entry, as the inspector's.
