@@ -256,3 +256,19 @@ func TestLoadWarnsAboutReadEnvironmentCLIArgs(t *testing.T) {
 		t.Fatal("warning kept after the read environment dropped TF_CLI_ARGS")
 	}
 }
+
+func TestInspectReadsLockedVersions(t *testing.T) {
+	root := t.TempDir()
+	os.WriteFile(filepath.Join(root, "main.tf"), []byte(`terraform {}`), 0o600)
+	if info := Inspect(root); info.ProviderLock || info.Locks != nil || info.LockError {
+		t.Fatalf("no lockfile: %+v", info)
+	}
+	os.WriteFile(filepath.Join(root, ".terraform.lock.hcl"), []byte("provider \"registry.terraform.io/hashicorp/aws\" {\n  version = \"5.31.0\"\n  hashes = [\n    \"h1:x=\",\n  ]\n}\n"), 0o600)
+	if info := Inspect(root); !info.ProviderLock || info.Locks["registry.terraform.io/hashicorp/aws"].Version != "5.31.0" || info.LockError {
+		t.Fatalf("lockfile: %+v", info)
+	}
+	os.WriteFile(filepath.Join(root, ".terraform.lock.hcl"), []byte("provider \"x\" {\n"), 0o600)
+	if info := Inspect(root); !info.ProviderLock || info.Locks != nil || !info.LockError {
+		t.Fatalf("malformed: %+v", info)
+	}
+}

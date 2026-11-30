@@ -29,3 +29,8 @@ The inspector, the Graph node panel (for a node with one recorded instance) and 
 - **Azure:** every `azurerm_*` resource whose `id` is an Azure resource ID opens in the public Azure Portal. If the workspace was opened with an execution profile that names an Azure tenant, the link opens in that tenant (also for a plan made under that profile); otherwise it uses the portal's default tenant. Hclaro does not run `az` to look the tenant up. Sovereign-cloud portals (Azure US Government, China) are not detected.
 - The server builds each link from the already-redacted attributes. If a needed value is hidden or missing, there is no link.
 - Turn all of them off in **Settings › Console links**. They are also never offered when Hclaro starts with `--strict-local`.
+
+## Providers
+
+- Each provider card shows its **locked version** from `.terraform.lock.hcl` and, after you run Tools > Providers, its configuration constraint. If the lock does not meet that constraint the card says to run `init -upgrade` (Hclaro never runs it). An unreadable lockfile shows "Lockfile could not be read".
+- Each card's **Check for updates** (off until you turn on Settings > Provider version checks) looks up the latest stable version on the public registry and shows how far behind the lock is. It sends only provider source names, never runs by itself, skips private sources and is unavailable with `--strict-local`.

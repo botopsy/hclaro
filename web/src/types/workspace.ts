@@ -35,6 +35,8 @@ export type Workspace = {
     executionMode: string;
     initialized: boolean;
     providerLock: boolean;
+    locks?: Record<string, { version: string; constraints?: string }>;
+    lockError?: boolean;
     warnings: string[];
     capabilities: {
       canReadState: boolean;

@@ -15,6 +15,7 @@ import type { EditorName } from '../types';
 import type { Preferences } from './preferences';
 import { editorLabels } from '../git/editor';
 import { errorMessage } from '../lib/errorMessage';
+import { providerChecksQuery, type ProviderChecksState } from '../lib/providerChecks';
 export function SettingsPanel({
   preferences,
   changePreference,
@@ -29,16 +30,26 @@ export function SettingsPanel({
   const updates = useUpdateStatus().data;
   const row = (title: string, text: ReactNode, control: ReactNode) => <div className="setting-row"><div><h2>{title}</h2><p>{text}</p></div>{control}</div>;
   const link = (href: string, label: string) => <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>;
-  return <div className="settings-panel">
+  const [tab, setTab] = useState<'general' | 'network' | 'profiles' | 'ai'>('general');
+  const tabs = [['general', 'General'], ['network', 'Network'], ['profiles', 'Execution profiles'], ['ai', 'AI assistance']] as const;
+  return <div className="settings-page">
+   <div className="segmented settings-tabs" role="tablist" aria-label="Settings sections">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
+   <div className="settings-panel" role="tabpanel">
+   {tab === 'general' && <>
    <div className="setting-row about-row"><div><h2>About Hclaro</h2><p>A local workspace for Terraform and OpenTofu.</p><p className="settings-links">{link(releaseUrl(version), "What's new")}{link(helpLinks.bug, 'Report a bug')}{link(helpLinks.star, 'GitHub')}</p></div><HclaroLogo /></div>
-   {updates && row('Update check', updates.enabled ? <>On: Hclaro asks GitHub once a day whether a newer release exists and sends no project data. Start with <code>--no-update-check</code> to turn it off.</> : 'Off: Hclaro does not look for new releases.', null)}
    {row('Appearance', 'Follow your system, or choose a theme.', <Segmented label="Theme" value={preferences.theme} onChange={theme => changePreference({ theme })} options={[{ value: 'system', label: 'System', icon: <Monitor size={14} /> }, { value: 'light', label: 'Light', icon: <Sun size={14} /> }, { value: 'dark', label: 'Dark', icon: <Moon size={14} /> }]} />)}
    {row('Resource density', 'Adjust the space between resource rows.', <select aria-label="Resource density" value={preferences.density} onChange={e => changePreference({ density: e.target.value as Preferences['density'] })}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>)}
    {row('Default grouping', 'How Resources groups its rows when it opens.', <select aria-label="Default grouping" value={preferences.grouping} onChange={e => changePreference({ grouping: e.target.value as Preferences['grouping'] })}><option value="module">Module tree</option><option value="type">By type</option><option value="flat">Flat list</option></select>)}
    {row('Source editor', "Used by every Open in editor button. Hclaro asks the operating system to open the editor's link; it never runs a command you type.", <select aria-label="Source editor" value={preferences.editor} onChange={e => changePreference({ editor: e.target.value === 'cursor' ? 'cursor' : 'vscode' })}>{(Object.keys(editorLabels) as EditorName[]).map(name => <option key={name} value={name}>{editorLabels[name]}</option>)}</select>)}
+   </>}
+   {tab === 'network' && <>
+   {updates && row('Update check', updates.enabled ? <>On: Hclaro asks GitHub once a day whether a newer release exists and sends no project data. Start with <code>--no-update-check</code> to turn it off.</> : 'Off: Hclaro does not look for new releases.', null)}
    {row('Console links', 'Show Open in cloud console links (AWS, Google Cloud, Azure) in the resource inspector, graph and plan review. Clicking opens the cloud console in your browser with the resource ID and its project, region or subscription in the link. Hidden when Hclaro starts with --strict-local.', <Segmented label="Console links" value={preferences.consoleLinks ? 'on' : 'off'} onChange={v => changePreference({ consoleLinks: v === 'on' })} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />)}
-   <ProfilesSetting project={project} />
-   <AssistSetting />
+    <ProviderChecksSetting />
+   </>}
+   {tab === 'profiles' && <ProfilesSetting project={project} />}
+   {tab === 'ai' && <AssistSetting />}
+   </div>
    <div className="settings-security"><ShieldCheck size={23} /><div><h2>Your machine. Your infrastructure.</h2><p>No telemetry, cloud accounts, or external services. Only display preferences are saved in this browser. Hub projects are saved as paths and names in your user configuration directory. To change engines, restart with <code>--engine terraform</code> or <code>--engine tofu</code>.</p></div></div>
   </div>;
 }
@@ -141,7 +152,7 @@ function AssistSetting() {
       </select></label></p>
       <details className="muted"><summary>Details</summary><ul className="assist-providers" aria-label="Assistants">{providers.map(p => <ProviderRow key={p.id} p={p} />)}</ul></details>
      </>)}
-   {s?.warning && <p className="muted" role="alert">{s.warning}</p>}{error && <p className="dialog-error" role="alert">{error}</p>}</div><div className="segmented" role="group" aria-label="AI assistance">{([false, true] as const).map(on => <button key={String(on)} aria-pressed={!!s && s.enabled === on} disabled={!s} onClick={() => void change({ enabled: on })}>{on ? 'On' : 'Off'}</button>)}</div></div>;
+   {s?.warning && <p className="muted" role="alert">{s.warning}</p>}{error && <p className="dialog-error" role="alert">{error}</p>}</div><div className="segmented" role="group" aria-label="AI assistance">{([true, false] as const).map(on => <button key={String(on)} aria-pressed={!!s && s.enabled === on} disabled={!s} onClick={() => void change({ enabled: on })}>{on ? 'On' : 'Off'}</button>)}</div></div>;
 }
 
 // ProviderRow is one assistant's status, version, read-only path (OD-AI-3) and, when Hclaro
@@ -150,4 +161,23 @@ function ProviderRow({ p }: { p: AssistProvider }) {
   const status = p.send ? 'Send and copy' : p.usable ? 'Copy only' : p.installed ? 'Not usable' : 'Not installed';
   return <li><strong>{p.name}</strong> · {status}{p.version && <> · <span className="mono">{p.version}</span></>}{p.path && <> · <code title="Set with a command-line flag when starting Hclaro; it cannot be changed here.">{p.path}</code></>}
    {!p.send && p.message && p.installed && <> · {p.message}</>}</li>;
+}
+
+// Provider version checks (M36-04) are off by default and hidden under --strict-local. Turning
+// them on sends nothing: lookups start only from "Check for updates" on the Providers page.
+function ProviderChecksSetting() {
+  const client = useQueryClient();
+  const s = useQuery(providerChecksQuery).data;
+  const [error, setError] = useState<string>();
+  if (!s?.available) return null;
+  async function change(enabled: boolean) {
+    setError(undefined);
+    try {
+      client.setQueryData(providerChecksQuery.queryKey, await send<ProviderChecksState>('POST', 'provider-checks/setting', { enabled }));
+    } catch (e) {
+      setError(errorMessage(e, 'Provider version checks could not be changed.'));
+    }
+  }
+  return <div className="setting-row"><div><h2>Provider version checks</h2><p>Lets the Providers page look up newer provider versions. When you click Check for updates, Hclaro sends only provider source names (for example <code>hashicorp/aws</code>) to registry.terraform.io, or registry.opentofu.org for OpenTofu. Private sources are skipped. Nothing is checked automatically.</p>{error && <p className="dialog-error" role="alert">{error}</p>}</div>
+   <div className="segmented" role="group" aria-label="Provider version checks">{([true, false] as const).map(on => <button key={String(on)} aria-pressed={s.enabled === on} onClick={() => void change(on)}>{on ? 'On' : 'Off'}</button>)}</div></div>;
 }

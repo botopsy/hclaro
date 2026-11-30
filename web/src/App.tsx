@@ -41,7 +41,7 @@ import { PageHeader } from './components/PageHeader';
 import { useAssistEnabled } from './assist/AskAI';
 import { AssistantPage } from './assist/AssistantPage';
 import { providerName } from './lib/format';
-import { ModulesGrid, ProvidersGrid } from './workbench/Directory';
+import { ModulesGrid, ProvidersView } from './workbench/Directory';
 import { ProductionBadge } from './components/ProductionBadge';
 import { UpdateNotice } from './components/UpdateNotice';
 import { errorMessage } from './lib/errorMessage';
@@ -242,6 +242,13 @@ function Workbench({
     }
   }
   const runningOperation = activeOperation(operations.data?.operations);
+  // Configuration constraints per provider from this context's latest finished Tools > Providers run.
+  const requiredProviders = (() => {
+    const run = operations.data?.operations?.find(o => o.tool?.tool === 'providers' && o.tool.contextId === contextId && o.tool.outcome !== 'not_checked' && o.tool.providers);
+    const out: Record<string, string[]> = {};
+    for (const r of run?.tool?.providers?.configuration ?? []) if (r.constraint) (out[r.source] ??= []).push(r.constraint);
+    return out;
+  })();
   const ready = w?.status === 'ready' || w?.status === 'empty';
   const parameters = new URLSearchParams({
     query,
@@ -447,7 +454,7 @@ function Workbench({
               if (address) setSearch(`${address}.`);
               chooseModule(address ? undefined : '');
             }} />}
-     {view === 'Providers' && <ProvidersGrid providers={w.providers} lockfile={w.info.providerLock} open={p => {
+     {view === 'Providers' && <ProvidersView engine={w.info.engine} providers={w.providers} lockfile={w.info.providerLock} locks={w.info.locks} lockError={w.info.lockError} required={requiredProviders} open={p => {
               resetFilters();
               setProvider(p);
               setGroupBy('type');
