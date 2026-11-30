@@ -31,7 +31,7 @@ afterEach(() => {
 const change = vi.fn();
 function settings(project?: { id: string; name: string }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><SettingsPanel preferences={{ theme: 'system', density: 'comfortable', grouping: 'module', editor: 'vscode', sidebar: 'expanded' }} changePreference={change} project={project} /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><SettingsPanel preferences={{ theme: 'system', density: 'comfortable', grouping: 'module', editor: 'vscode', sidebar: 'expanded', consoleLinks: true }} changePreference={change} project={project} /></QueryClientProvider>);
 }
 
 describe('Settings (§4.7)', () => {

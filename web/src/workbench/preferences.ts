@@ -11,13 +11,16 @@ export type Preferences = {
   editor: EditorName;
   // Desktop sidebar: labelled (default) or icon-only. Narrow screens always use a drawer.
   sidebar: 'expanded' | 'compact';
+  // Ask the server for "Open in AWS Console" links (it never sends them under --strict-local).
+  consoleLinks: boolean;
 };
 const defaults: Preferences = {
   theme: 'system',
   density: 'comfortable',
   grouping: 'module',
   editor: 'vscode',
-  sidebar: 'expanded'
+  sidebar: 'expanded',
+  consoleLinks: true
 };
 function readPreferences(): Preferences {
   const saved = (readJSON('local', storageKeys.preferences) ?? {}) as Partial<Record<keyof Preferences, unknown>>;
@@ -27,7 +30,8 @@ function readPreferences(): Preferences {
     density: saved.density === 'compact' ? 'compact' : 'comfortable',
     grouping: saved.grouping === 'flat' || saved.grouping === 'type' ? saved.grouping : 'module',
     editor: saved.editor === 'cursor' ? 'cursor' : 'vscode',
-    sidebar: saved.sidebar === 'compact' ? 'compact' : 'expanded'
+    sidebar: saved.sidebar === 'compact' ? 'compact' : 'expanded',
+    consoleLinks: saved.consoleLinks !== false
   };
 }
 // Validated display preferences, saved in this browser and applied as the theme.

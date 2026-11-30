@@ -108,3 +108,59 @@ func TestResourcesAndSecretBoundary(t *testing.T) {
 		}
 	}
 }
+
+// A synthetic AWS state: the first instance's id is sensitive, so only the bucket gets a link.
+const consoleState = `{"format_version":"1.0","values":{"root_module":{"resources":[
+{"address":"aws_s3_bucket.b","mode":"managed","type":"aws_s3_bucket","name":"b","provider_name":"registry.terraform.io/hashicorp/aws","values":{"bucket":"my-bucket","region":"eu-west-1","arn":"arn:aws:s3:::my-bucket"},"sensitive_values":{}},
+{"address":"aws_instance.i","mode":"managed","type":"aws_instance","name":"i","provider_name":"registry.terraform.io/hashicorp/aws","values":{"id":"i-1","region":"eu-west-1"},"sensitive_values":{"id":true}}]}}}`
+
+func TestConsoleLinks(t *testing.T) {
+	s := workspace.New(workspace.Info{Initialized: true})
+	s.Load(context.Background(), &engine.Mock{VersionValue: "1.9.8", WorkspaceValue: "demo", JSON: []byte(consoleState)}, "terraform", nil)
+	token := strings.Repeat("a", 64)
+	handler := func(on bool) http.Handler {
+		return Handler(s, operations.New(s, nil, "", operations.Deps{}), nil, &Services{ConsoleLinks: on}, fstest.MapFS{"index.html": {Data: []byte("app")}}, "127.0.0.1:9273", token, strings.Repeat("b", 64), "test")
+	}
+	for _, tc := range []struct {
+		on    bool
+		query string
+		want  map[string]bool // address -> has link
+	}{
+		{true, "?console=1", map[string]bool{"aws_s3_bucket.b": true, "aws_instance.i": false}},
+		{true, "", map[string]bool{"aws_s3_bucket.b": false}},            // the setting is off in the browser
+		{false, "?console=1", map[string]bool{"aws_s3_bucket.b": false}}, // strict local-only
+	} {
+		for _, r := range s.Get().Index.Resources {
+			want, ok := tc.want[r.Address]
+			if !ok {
+				continue
+			}
+			w := request(handler(tc.on), "/api/v1/resources/"+r.ID+tc.query, "127.0.0.1:9273", "", token, "GET")
+			var body struct {
+				Console *struct{ URL string } `json:"console"`
+			}
+			if json.Unmarshal(w.Body.Bytes(), &body) != nil || (body.Console != nil) != want || (want && body.Console.URL != "https://console.aws.amazon.com/s3/buckets/my-bucket?region=eu-west-1") {
+				t.Fatalf("%+v %s: %s", tc, r.Address, w.Body.String())
+			}
+		}
+	}
+}
+
+func TestResourceDetailAzureTenant(t *testing.T) {
+	const id = "/subscriptions/00000000-1111-2222-3333-444444444444/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st"
+	state := `{"format_version":"1.0","values":{"root_module":{"resources":[{"address":"azurerm_storage_account.s","mode":"managed","type":"azurerm_storage_account","name":"s","provider_name":"registry.terraform.io/hashicorp/azurerm","values":{"id":"` + id + `"},"sensitive_values":{}}]}}}`
+	s := workspace.New(workspace.Info{Initialized: true})
+	s.Load(context.Background(), &engine.Mock{VersionValue: "1.9.8", WorkspaceValue: "demo", JSON: []byte(state)}, "terraform", nil)
+	rid := s.Get().Index.Resources[0].ID
+	for tenant, want := range map[string]string{
+		"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee": "https://portal.azure.com/#@aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/resource" + id,
+		"":                                     "https://portal.azure.com/#@/resource" + id,
+	} {
+		w := httptest.NewRecorder()
+		resourceDetail(w, s.Get(), rid, true, tenant)
+		var body struct{ Console struct{ URL, Cloud string } }
+		if json.Unmarshal(w.Body.Bytes(), &body) != nil || body.Console.URL != want || body.Console.Cloud != "azure" {
+			t.Fatalf("tenant %q: %s", tenant, w.Body.String())
+		}
+	}
+}

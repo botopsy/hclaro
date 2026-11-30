@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"hclaro/internal/assist"
+	"hclaro/internal/consolelink"
 	"hclaro/internal/cost"
 	"hclaro/internal/discovery"
 	"hclaro/internal/history"
@@ -57,6 +58,9 @@ type Services struct {
 	Bootstrap *security.Bootstrap
 	// Update looks up the latest release for the update notice (M35); nil disables it.
 	Update *update.Checker
+	// ConsoleLinks lets resource details carry an "Open in AWS Console" link on request
+	// (M36-05); false under --strict-local.
+	ConsoleLinks bool
 }
 
 // Handler serves the API and embedded UI. hub is nil when the Workspace Hub is disabled;
@@ -70,7 +74,7 @@ func Handler(store *workspace.Store, manager *operations.Manager, hub *projects.
 	if hub != nil {
 		inits = hub.Inits
 	}
-	planRoutes(mux, store, manager, inits, hub, csrf, version)
+	planRoutes(mux, store, manager, inits, hub, csrf, version, deps.ConsoleLinks)
 	importRoutes(mux, deps, store, manager, inits)
 	driftRoutes(mux, store, manager, hub)
 	graphRoutes(mux, store, manager, hub)
@@ -92,10 +96,10 @@ func Handler(store *workspace.Store, manager *operations.Manager, hub *projects.
 		listResources(w, r, store.Get())
 	})
 	mux.HandleFunc("GET /api/v1/resources/", func(w http.ResponseWriter, r *http.Request) {
-		resourceDetail(w, store.Get(), strings.TrimPrefix(r.URL.Path, "/api/v1/resources/"))
+		resourceDetail(w, store.Get(), strings.TrimPrefix(r.URL.Path, "/api/v1/resources/"), deps.ConsoleLinks && r.URL.Query().Get("console") == "1", "")
 	})
 	if hub != nil {
-		projectRoutes(mux, hub)
+		projectRoutes(mux, hub, deps.ConsoleLinks)
 		profileRoutes(mux, hub)
 		authRoutes(mux, hub)
 		comparisonRoutes(mux, hub)
@@ -223,8 +227,12 @@ func listResources(w http.ResponseWriter, r *http.Request, snap workspace.Snapsh
 	writeJSON(w, 200, resourcePage{matches[start:end], total, groups})
 }
 
-func resourceDetail(w http.ResponseWriter, snap workspace.Snapshot, id string) {
+// The console link is built from the redacted attributes, so a hidden value never reaches a URL.
+func resourceDetail(w http.ResponseWriter, snap workspace.Snapshot, id string, console bool, tenant string) {
 	if resource, ok := snap.Index.ByID[id]; ok {
+		if link, ok := consolelink.Build(resource.Provider, resource.Type, resource.Attributes, tenant); console && ok {
+			resource.Console = &link
+		}
 		writeJSON(w, 200, resource)
 		return
 	}

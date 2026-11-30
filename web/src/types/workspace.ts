@@ -1,4 +1,5 @@
 import type { ContextInfo } from './hub';
+export type ConsoleLink = { url: string; cloud: 'aws' | 'gcp' | 'azure'; generic?: boolean };
 export type Resource = {
   id: string;
   address: string;
@@ -10,6 +11,8 @@ export type Resource = {
   index?: unknown;
   attributes: unknown;
   keyAttributes?: string;
+  // "Open in AWS Console" (M36-05): built by the server only when asked; generic is the ARN-only fallback.
+  console?: ConsoleLink;
 };
 export type Module = {
   address: string;

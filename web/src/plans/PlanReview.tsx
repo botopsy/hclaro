@@ -16,6 +16,7 @@ import { AskAI } from '../assist/AskAI';
 import { clock, engineLabel } from '../lib/format';
 import { ErrorState } from '../components/ErrorState';
 import { SourceLink } from '../git/editor';
+import { ConsoleAnchor, consoleLinksOn } from '../components/ConsoleLink';
 import { scanSummary } from '../hub/ScannerCards';
 import { errorMessage } from '../lib/errorMessage';
 
@@ -211,7 +212,8 @@ const shownAttributes = 10;
 
 // The expanded row (§4.3): the attribute diff, with redacted values staying redacted.
 function ChangeDetails({ scope, planId, changeId, copy, source }: { scope: PlanScope; planId: string; changeId: string; copy: (value: string, label: string) => Promise<void>; source?: PlanSource }) {
-  const detail = useQuery({ queryKey: ['plan-change', scopeKey(scope), planId, changeId], queryFn: () => api<ChangeDetail>(scopedPath(scope, `plans/${planId}/changes/${changeId}`)) });
+  const consoleOn = consoleLinksOn();
+  const detail = useQuery({ queryKey: ['plan-change', scopeKey(scope), planId, changeId, consoleOn], queryFn: () => api<ChangeDetail>(scopedPath(scope, `plans/${planId}/changes/${changeId}`) + (consoleOn ? '?console=1' : '')) });
   const [all, setAll] = useState(false);
   const d = detail.data;
   if (detail.isPending) return <p className="muted" role="status"><LoaderCircle className="spin" size={13} /> Loading change…</p>;
@@ -234,6 +236,7 @@ function ChangeDetails({ scope, planId, changeId, copy, source }: { scope: PlanS
    {d.attributes.length ? <AttributeTable rows={rows} /> : <p className="muted">No attribute changes.</p>}
    {d.attributes.length > rows.length && <Button variant="ghost" size="small" onClick={() => setAll(true)}>+ {d.attributes.length - rows.length} more attribute{d.attributes.length - rows.length === 1 ? '' : 's'}</Button>}
    {d.truncated && <p className="muted">Only the first 1,000 attribute changes are shown.</p>}
+   {d.console && <ConsoleAnchor link={d.console} />}
    {source && <SourceLink prefix={source.prefix} sourcePath={scopedPath(scope, `plans/${planId}/changes/${changeId}/source`)} editor={source.editor} notify={source.notify} />}
    <div className="change-details-actions">
     <Button variant="ghost" size="small" onClick={() => void copy(d.address, 'Address')}><Copy size={12} />Copy address</Button>

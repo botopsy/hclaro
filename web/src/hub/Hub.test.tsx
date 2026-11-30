@@ -311,7 +311,7 @@ describe('Workspace Hub', () => {
     expect(window.location.search).toBe('');
     expect(sessionStorage.getItem(`hclaro.profile.${network}`)).toBe('none');
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><App /></QueryClientProvider>);
-    await waitFor(() => expect(calls.some(c => c.url.endsWith(`contexts/${ctx.prod}/resources/${rid}`))).toBe(true));
+    await waitFor(() => expect(calls.some(c => c.url.endsWith(`contexts/${ctx.prod}/resources/${rid}?console=1`))).toBe(true));
     sessionStorage.clear();
   });
   it('ignores malformed deep-link parameters', () => {

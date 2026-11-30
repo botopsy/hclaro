@@ -90,7 +90,7 @@ describe.each(scopes)('AI handoff without Claude Code (%s)', (_, scope, prefix) 
   });
 });
 
-const settingsPanel = () => render(<QueryClientProvider client={client()}><SettingsPanel preferences={{ theme: 'system', density: 'comfortable', grouping: 'module', editor: 'vscode', sidebar: 'expanded' }} changePreference={() => {}} /></QueryClientProvider>);
+const settingsPanel = () => render(<QueryClientProvider client={client()}><SettingsPanel preferences={{ theme: 'system', density: 'comfortable', grouping: 'module', editor: 'vscode', sidebar: 'expanded', consoleLinks: true }} changePreference={() => {}} /></QueryClientProvider>);
 const aiRow = () => screen.getByRole('heading', { name: 'AI assistance' }).closest('.setting-row') as HTMLElement;
 
 // AI-01.14: one sentence, a switch and a two-assistant picker; the rest waits in Details.

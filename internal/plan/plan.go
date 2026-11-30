@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hclaro/internal/consolelink"
 	"io"
 	"reflect"
 	"regexp"
@@ -76,6 +77,8 @@ type Detail struct {
 	Truncated  bool              `json:"truncated,omitempty"`
 	Before     any               `json:"before"`
 	After      any               `json:"after"`
+	// Console is set only on a change-detail response that asked for it and whose object is in state (M36-05).
+	Console *consolelink.Link `json:"console,omitempty"`
 }
 
 type Output struct {

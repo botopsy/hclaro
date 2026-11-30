@@ -260,8 +260,8 @@ function Workbench({
     enabled: ready && !!readScope
   });
   const detail = useQuery({
-    queryKey: ['resource', readScope ? scopeKey(readScope) : 'none', selected],
-    queryFn: () => api<Resource>(scopedPath(readScope!, `resources/${selected}`)),
+    queryKey: ['resource', readScope ? scopeKey(readScope) : 'none', selected, preferences.consoleLinks],
+    queryFn: () => api<Resource>(scopedPath(readScope!, `resources/${selected}`) + (preferences.consoleLinks ? '?console=1' : '')),
     enabled: !!selected && !!readScope
   });
   // The DRIFT column and Overview: the latest scan of this workspace, shared with Drift detection's cache.

@@ -58,7 +58,7 @@ func scopeError(w http.ResponseWriter, r *http.Request, hub *projects.Hub, err e
 	}
 }
 
-func scopedRoutes(mux *http.ServeMux, hub *projects.Hub) {
+func scopedRoutes(mux *http.ServeMux, hub *projects.Hub, consoleLinks bool) {
 	// Options describe what a plan in this workspace would run against. Resolving them runs
 	// no engine command and never creates or evicts an execution scope.
 	mux.HandleFunc("GET /api/v1/contexts/{cid}/plans/options", scoped(hub, func(w http.ResponseWriter, r *http.Request) {
@@ -81,7 +81,7 @@ func scopedRoutes(mux *http.ServeMux, hub *projects.Hub) {
 		view := s.View()
 		writeJSON(w, 200, scopedPlanOptions{CanPlan: true, Scope: &view, BackendAccess: true, VarFiles: s.VarFiles(), ExecutionContext: s.Execution(), ContextFingerprint: s.ProfileFingerprint()})
 	}))
-	execRoutes(mux, "/api/v1/contexts/{cid}", hub, hubSourceOf(hub))
+	execRoutes(mux, "/api/v1/contexts/{cid}", hub, hubSourceOf(hub), consoleLinks)
 }
 
 // eventCursor reads the SSE resume position from ?after or Last-Event-ID.
