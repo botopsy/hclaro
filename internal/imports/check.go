@@ -67,6 +67,9 @@ type Env struct {
 	// StateIDs returns the import IDs a state instance records for types it knows (the
 	// discovery catalog; that package imports this one), compared besides the id.
 	StateIDs func(typ string, attrs map[string]any) ([]string, bool)
+	// Ignored asks Git whether it ignores a root-relative slash path; an error means it could
+	// not tell. Nil when Git is not available.
+	Ignored func(rel string) (bool, error)
 }
 
 const (

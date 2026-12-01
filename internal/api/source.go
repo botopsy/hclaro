@@ -35,6 +35,8 @@ type execSource interface {
 	Discard(ctx context.Context, id string) error
 	PreviewImport(ctx context.Context, req imports.Request) (imports.Preview, error)
 	StartImport(ctx context.Context, req operations.ImportRequest) (operations.Operation, error)
+	PreviewMoved(ctx context.Context, req imports.MovedRequest) (imports.MovedPreview, error)
+	WriteMoved(ctx context.Context, req imports.MovedRequest, previewSHA256 string) (operations.MovedWritten, error)
 	StartDriftScan(ctx context.Context, req operations.DriftStart) (operations.Operation, operations.DriftScan, error)
 	DriftScans() []operations.DriftScanView
 	driftSource
@@ -89,6 +91,12 @@ func (l launchSource) PreviewImport(_ context.Context, req imports.Request) (imp
 }
 func (l launchSource) StartImport(_ context.Context, req operations.ImportRequest) (operations.Operation, error) {
 	return l.Manager.StartImport(req)
+}
+func (l launchSource) PreviewMoved(_ context.Context, req imports.MovedRequest) (imports.MovedPreview, error) {
+	return l.Manager.PreviewMoved(req), nil
+}
+func (l launchSource) WriteMoved(_ context.Context, req imports.MovedRequest, sha string) (operations.MovedWritten, error) {
+	return l.Manager.WriteMoved(req, sha)
 }
 func (l launchSource) Operation(id string) (operations.Operation, *operations.Log, bool) {
 	if op, log, ok := l.Manager.Operation(id); ok {

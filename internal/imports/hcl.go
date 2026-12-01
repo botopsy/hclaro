@@ -54,3 +54,10 @@ func fileContent(to Address, id, provider string) string {
 		"# After a successful apply the block has no further effect; you may keep or remove it.\n\n" +
 		Block(to, id, provider)
 }
+
+// MovedBlock renders one moved block exactly as it is written to disk. Both addresses are
+// relative to the module that holds the block and were parsed by ParseAddress, so they need no
+// escaping.
+func MovedBlock(from, to Address) string {
+	return "moved {\n  from = " + from.String() + "\n  to   = " + to.String() + "\n}\n"
+}

@@ -64,6 +64,7 @@ const messages: Record<string, string> = {
   graph_not_started: 'The dependency graph could not be started.',
   history_not_found: 'This history entry is no longer kept.',
   import_not_started: 'The import plan could not be started. Nothing was imported.',
+  moved_not_written: 'The moved blocks could not be written. Nothing was changed.',
   invalid_cursor: 'The log position is not valid. Reload the page.',
   invalid_filter: 'The history filter is not valid. Clear the filters and try again.',
   invalid_format: 'Choose JSON or Markdown for the export.',
