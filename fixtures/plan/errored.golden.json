@@ -27,6 +27,7 @@
   "warnings": [
     "The engine reported this plan as errored. It is incomplete and must not be applied."
   ],
+  "moveSuggestions": [],
   "imports": 0,
   "unsupportedActions": 0,
   "details": {

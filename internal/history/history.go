@@ -74,6 +74,7 @@ var kindTable = []kindInfo{
 	{"discard", "Discard plan", false},
 	{"assist", "AI analysis", false},
 	{"assist-change", "AI proposed change", false},
+	{"moved-block-written", "Moved block written", false},
 	{KindUnknown, "Unknown operation", true},
 }
 
@@ -121,6 +122,7 @@ type HistoryEntry struct {
 	Diagnostic  *Diagnostic     `json:"diagnostic,omitempty"`
 	Plan        *PlanSummary    `json:"plan,omitempty"`
 	Assist      *AssistSummary  `json:"assist,omitempty"`
+	Moved       *MovedSummary   `json:"moved,omitempty"`
 	Outcome     Outcome         `json:"outcome"`
 	Git         *GitIdentity    `json:"git,omitempty"`
 	Excerpt     []Line          `json:"excerpt"`
@@ -153,6 +155,7 @@ type Event struct {
 	// imported without changes has the action "import".
 	Plan           *PlanSummary
 	Assist         *AssistSummary
+	Moved          *MovedSummary
 	Excerpt        []Line
 	ExcerptOmitted int64
 	// What the outcome is derived from. Outcome is an apply's outcome, a completed drift
@@ -209,6 +212,22 @@ type AssistSummary struct {
 	Path         string `json:"path,omitempty"`
 	BaseSHA256   string `json:"baseSha256,omitempty"`
 	NewSHA256    string `json:"newSha256,omitempty"`
+}
+
+// MovedSummary is the metadata of a moved-block file Hclaro wrote (M36-01): the folder and file
+// name relative to the project, the addresses of the renames and the SHA-256 of the file.
+// Never file content.
+type MovedSummary struct {
+	Dir    string      `json:"dir"`
+	File   string      `json:"file"`
+	SHA256 string      `json:"sha256"`
+	Pairs  []MovedPair `json:"pairs"`
+}
+
+// MovedPair is one rename in a MovedSummary.
+type MovedPair struct {
+	From string `json:"from"`
+	To   string `json:"to"`
 }
 
 // PlanSummary is what a reviewed plan proposed: counts and the addresses with their actions.
@@ -930,6 +949,26 @@ func (s *Store) Record(ev Event) {
 var changePathRe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_./-]{0,511}$`)
 
 var promptID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}@[1-9][0-9]{0,5}$`)
+
+func scrubMoved(m *MovedSummary) *MovedSummary {
+	if m == nil {
+		return nil
+	}
+	out := &MovedSummary{Pairs: []MovedPair{}}
+	if changePathRe.MatchString(m.Dir) && !strings.Contains(m.Dir, "..") || m.Dir == "." {
+		out.Dir = m.Dir
+	}
+	if changePathRe.MatchString(m.File) && !strings.Contains(m.File, "/") {
+		out.File = m.File
+	}
+	if len(m.SHA256) == 64 && hexPattern.MatchString(m.SHA256) {
+		out.SHA256 = m.SHA256
+	}
+	for _, p := range m.Pairs[:min(len(m.Pairs), 50)] {
+		out.Pairs = append(out.Pairs, MovedPair{From: cleanAddress(p.From), To: cleanAddress(p.To)})
+	}
+	return out
+}
 
 func scrubAssist(a *AssistSummary) *AssistSummary {
 	if a == nil {

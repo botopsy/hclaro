@@ -19,6 +19,8 @@ import { SourceLink } from '../git/editor';
 import { ConsoleAnchor, consoleLinksOn } from '../components/ConsoleLink';
 import { scanSummary } from '../hub/ScannerCards';
 import { errorMessage } from '../lib/errorMessage';
+import { hasHighSuggestion, MovedDialog, MoveSuggestions, movesAnchor, suggestedAddresses } from './Moves';
+import type { MoveSuggestion } from '../types';
 
 // Where a change's source link goes: the Git API prefix, the editor from Settings and a notifier.
 export type PlanSource = { prefix: string; editor: EditorName; notify: (text: string) => void };
@@ -53,6 +55,9 @@ export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpen
   const [showNoOp, setShowNoOp] = useState(false);
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(pageSize);
+  const [moving, setMoving] = useState<MoveSuggestion[]>();
+  const renames = suggestedAddresses(plan.moveSuggestions);
+  const columns = useMemo(() => changeColumnsFor(renames), [plan.moveSuggestions]); // eslint-disable-line react-hooks/exhaustive-deps
   const expired = useExpired(plan);
   const client = useQueryClient();
   // Discard deletes the saved plan file on the server; the card then shows the server's note.
@@ -101,13 +106,15 @@ export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpen
    {plan.kind === 'replace' && <ReplaceSummary plan={plan} onInspectImpact={onInspectImpact} />}
    {plan.kind === 'import' && plan.import && <ImportSummary plan={plan} copy={copy} />}
    {expired ? <div className="apply-banner apply-expired" role="alert"><Clock size={16} aria-hidden="true" /><div><strong>This saved plan expired{plan.apply.expiresAt ? ` at ${clock(plan.apply.expiresAt)}` : ''}.</strong> It can no longer be applied, because state or configuration may have changed since. Run a new plan to review the changes again.</div>{onRunPlan && <Button onClick={onRunPlan} disabled={!canPlan}><Play size={14} />Run new plan</Button>}</div>
-    : plan.apply.available ? <div className="apply-banner apply-ready" role="note"><Rocket size={16} aria-hidden="true" /><div><strong>Ready to apply.</strong> Applies exactly this saved plan, once{plan.apply.expiresAt && `, until ${clock(plan.apply.expiresAt)}`}.{destructiveLine(plan) && <span className="apply-banner-warning"><TriangleAlert size={13} aria-hidden="true" />{destructiveLine(plan)}</span>}</div><div className="apply-banner-actions"><Button variant="ghost" onClick={() => { setDiscardError(''); setConfirmDiscard(true); }} disabled={busy}>Discard</Button>{confirmDiscard && <Dialog title="Delete the saved plan?" onClose={() => !discarding && setConfirmDiscard(false)} footer={<><Button variant="ghost" onClick={() => setConfirmDiscard(false)} disabled={discarding}>Keep</Button><Button variant="destructive" onClick={() => void discard()} disabled={discarding}>{discarding ? 'Deleting…' : 'Delete plan'}</Button></>}><p>It can't be applied afterwards.</p>{discardError && <p className="dialog-error" role="alert">{discardError}</p>}</Dialog>}{ai}{onApply && <Button variant={plan.destructive ? 'destructive' : 'default'} onClick={onApply} disabled={busy}>Review and apply…</Button>}</div></div>
+    : plan.apply.available ? <div className="apply-banner apply-ready" role="note"><Rocket size={16} aria-hidden="true" /><div><strong>Ready to apply.</strong> Applies exactly this saved plan, once{plan.apply.expiresAt && `, until ${clock(plan.apply.expiresAt)}`}.{destructiveLine(plan) && <span className="apply-banner-warning"><TriangleAlert size={13} aria-hidden="true" />{destructiveLine(plan)}</span>}{hasHighSuggestion(plan.moveSuggestions) && <span className="apply-banner-warning"><TriangleAlert size={13} aria-hidden="true" />Some deletes look like renames; see Possible renames below.</span>}</div><div className="apply-banner-actions"><Button variant="ghost" onClick={() => { setDiscardError(''); setConfirmDiscard(true); }} disabled={busy}>Discard</Button>{confirmDiscard && <Dialog title="Delete the saved plan?" onClose={() => !discarding && setConfirmDiscard(false)} footer={<><Button variant="ghost" onClick={() => setConfirmDiscard(false)} disabled={discarding}>Keep</Button><Button variant="destructive" onClick={() => void discard()} disabled={discarding}>{discarding ? 'Deleting…' : 'Delete plan'}</Button></>}><p>It can't be applied afterwards.</p>{discardError && <p className="dialog-error" role="alert">{discardError}</p>}</Dialog>}{ai}{onApply && <Button variant={plan.destructive ? 'destructive' : 'default'} onClick={onApply} disabled={busy}>Review and apply…</Button>}</div></div>
     : plan.apply.code === 'unknown_actions' ? <div className="apply-banner apply-unsupported" role="alert"><Ban size={16} aria-hidden="true" /><div><strong>Apply unavailable: unsupported actions.</strong> {plan.apply.reason} Changes marked <em>Unsupported</em> below use an action combination Hclaro does not recognize, so this plan can be reviewed but never applied here.</div><div className="apply-banner-actions">{ai}</div></div>
     : <div className="apply-banner" role="note"><LockKeyhole size={16} aria-hidden="true" /><div><strong>Review only.</strong> {plan.apply.reason}</div><div className="apply-banner-actions">{ai}</div></div>}
    {plan.contextChanged && plan.apply.code !== 'configuration_unreadable' && <div className="plan-warning" role="alert"><TriangleAlert size={15} />{plan.apply.configurationReason ?? 'Configuration, variable files, the engine or the execution profile changed since this plan was created. Run a new plan to review current changes.'}</div>}
    {plan.sourceStatus?.state === 'changed' && <div className="plan-warning" role="alert"><GitBranch size={15} />{plan.sourceStatus.message}{plan.sourceStatus.filesChanged ? ' Run a new plan before applying.' : ' Applying needs your acknowledgement.'}</div>}
    {plan.sourceStatus?.state === 'unknown' && <div className="plan-warning" role="alert"><GitBranch size={15} />{plan.sourceStatus.message}</div>}
    {plan.warnings.map(w => <div className="plan-warning" key={w} role="alert"><TriangleAlert size={15} />{w}</div>)}
+   {tab !== 'drift' && <MoveSuggestions suggestions={plan.moveSuggestions ?? []} canWrite={canPlan} onReview={setMoving} />}
+   {moving && <MovedDialog scope={scope} initial={moving} onClose={() => setMoving(undefined)} onRunPlan={onRunPlan} />}
    <div className="summary-grid" role="group" aria-label="Filter by action">{actionOrder.map(a => {
     const { label, icon: Icon, tone } = meta(a);
     const count = plan.summary[a] || 0;
@@ -124,7 +131,7 @@ export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpen
     {tab === 'drift' && <p className="info-line">The engine noticed these objects changed outside {engine} while planning. The plan already accounts for them; they are not planned changes.{onOpenDrift && <Button variant="ghost" size="small" onClick={onOpenDrift}>See drift detection →</Button>}</p>}
     <div className="filter-row plan-filters"><div className="search-field compact"><Search size={14} /><input value={search} onChange={e => { setSearch(e.target.value); setLimit(pageSize); }} placeholder="Filter by address or type…" aria-label="Filter changes" />{search && <button className="clear-search" aria-label="Clear filter" onClick={() => setSearch('')}><X size={12} /></button>}</div>{tab === 'changes' && <label className="check"><input type="checkbox" checked={showNoOp} onChange={e => setShowNoOp(e.target.checked)} />Show unchanged</label>}{(actions.length > 0 || search) && <Button variant="ghost" size="small" onClick={() => { setActions([]); setSearch(''); }}><X size={12} />Reset</Button>}<span className="filter-count">{visible.length} shown</span></div>
     <section className="plan-changes" aria-label={tab === 'drift' ? 'Changes outside the engine' : 'Planned resource changes'}>
-     {visible.length === 0 ? <div className="empty-state"><Braces size={26} /><h2>{source.length ? 'No matching changes' : tab === 'drift' ? 'No drift detected' : 'No resource changes'}</h2></div> : <DataTable key={tab} label={tab === 'drift' ? 'Changes outside the engine' : 'Planned resource changes'} rows={visible.slice(0, limit)} rowKey={c => c.id} rowLabel={c => c.address} columns={tab === 'drift' ? driftColumns : changeColumns} expand={c => <ChangeDetails scope={scope} planId={plan.id} changeId={c.id} copy={copy} source={editorSource} />} />}
+     {visible.length === 0 ? <div className="empty-state"><Braces size={26} /><h2>{source.length ? 'No matching changes' : tab === 'drift' ? 'No drift detected' : 'No resource changes'}</h2></div> : <DataTable key={tab} label={tab === 'drift' ? 'Changes outside the engine' : 'Planned resource changes'} rows={visible.slice(0, limit)} rowKey={c => c.id} rowLabel={c => c.address} columns={tab === 'drift' ? driftColumns : columns} expand={c => <ChangeDetails scope={scope} planId={plan.id} changeId={c.id} copy={copy} source={editorSource} />} />}
      {visible.length > limit && <div className="pagination"><span>Showing {limit} of {visible.length}</span><Button variant="outline" size="small" onClick={() => setLimit(limit + pageSize)}>Show more</Button></div>}
     </section>
    </>}
@@ -155,11 +162,12 @@ export function destructiveLine(plan: Pick<Plan, 'summary'>) {
 }
 
 const resourceCell = (c: PlanChange) => <span className="resource-text"><strong className="mono change-address">{c.address}</strong><span className="resource-type">{c.type}{c.deposed && ` · deposed object ${c.deposed}`}{c.mode === 'data' && ' · data source'}</span></span>;
-const changeColumns: Column<PlanChange>[] = [
+const changeColumnsFor = (renames: Set<string>): Column<PlanChange>[] => [
   { key: 'action', header: 'Action', cell: c => <ActionBadge action={c.action} /> },
   { key: 'resource', header: 'Resource', cell: resourceCell },
-  { key: 'why', header: 'Why', className: 'change-why', cell: c => <>{reasonLabel(c.reason) || (c.attributeChanges ? `${c.attributeChanges} attribute${c.attributeChanges === 1 ? '' : 's'}` : '')}{c.importing && <span className="flag"><Import size={11} />import</span>}{c.previousAddress && <span className="flag"><ArrowRightLeft size={11} />moved</span>}</> }
+  { key: 'why', header: 'Why', className: 'change-why', cell: c => <>{reasonLabel(c.reason) || (c.attributeChanges ? `${c.attributeChanges} attribute${c.attributeChanges === 1 ? '' : 's'}` : '')}{c.importing && <span className="flag"><Import size={11} />import</span>}{c.previousAddress && <span className="flag"><ArrowRightLeft size={11} />moved</span>}{renames.has(c.address) && c.mode === 'managed' && (c.action === 'delete' || c.action === 'create') && <button type="button" className="flag destroy" onClick={e => { e.stopPropagation(); document.getElementById(movesAnchor)?.scrollIntoView({ block: 'center' }); }}><ArrowRightLeft size={11} />Possible rename</button>}</> }
 ];
+const changeColumns = changeColumnsFor(new Set());
 const driftColumns: Column<PlanChange>[] = [
   { key: 'action', header: 'Drift', cell: () => <span className="action-badge tone-update"><Pencil size={12} aria-hidden="true" />Changed</span> },
   { key: 'resource', header: 'Resource', cell: resourceCell },

@@ -287,6 +287,25 @@ func (s *Scope) StartImport(ctx context.Context, req imports.Request, previewSHA
 	return s.manager.StartImport(operations.ImportRequest{Request: req, PreviewSHA256: previewSHA256, VarFiles: varFiles, ProfileID: s.id.profileID, ContextFingerprint: s.id.profileFingerprint})
 }
 
+// PreviewMoved checks a moved-block request against this workspace's root. It writes nothing
+// and runs no engine command; the scope is revalidated first.
+func (s *Scope) PreviewMoved(ctx context.Context, req imports.MovedRequest) (imports.MovedPreview, error) {
+	if err := s.checked(ctx); err != nil {
+		return imports.MovedPreview{}, err
+	}
+	return s.manager.PreviewMoved(req), nil
+}
+
+// WriteMoved writes the reviewed moved-block file into this scope's root only and plans
+// nothing. The scope is revalidated now and again with the root claim held, immediately before
+// the file is written.
+func (s *Scope) WriteMoved(ctx context.Context, req imports.MovedRequest, previewSHA256 string) (operations.MovedWritten, error) {
+	if err := s.checked(ctx); err != nil {
+		return operations.MovedWritten{}, err
+	}
+	return s.manager.WriteMoved(req, previewSHA256)
+}
+
 // reviewedContext refuses a request whose profile fingerprint is not the scope's own.
 func (s *Scope) reviewedContext(reviewed, again string) error {
 	if reviewed != s.id.profileFingerprint {

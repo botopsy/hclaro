@@ -93,16 +93,18 @@ type Output struct {
 
 // Review is the redacted result of one parsed plan document.
 type Review struct {
-	FormatVersion string            `json:"formatVersion"`
-	EngineVersion string            `json:"engineVersion"`
-	Timestamp     string            `json:"timestamp,omitempty"`
-	Errored       bool              `json:"errored"`
-	Summary       map[string]int    `json:"summary"`
-	Changes       []Change          `json:"changes"`
-	Drift         []Change          `json:"drift"`
-	Outputs       []Output          `json:"outputs"`
-	Warnings      []string          `json:"warnings"`
-	Details       map[string]Detail `json:"-"`
+	FormatVersion string         `json:"formatVersion"`
+	EngineVersion string         `json:"engineVersion"`
+	Timestamp     string         `json:"timestamp,omitempty"`
+	Errored       bool           `json:"errored"`
+	Summary       map[string]int `json:"summary"`
+	Changes       []Change       `json:"changes"`
+	Drift         []Change       `json:"drift"`
+	Outputs       []Output       `json:"outputs"`
+	Warnings      []string       `json:"warnings"`
+	// MoveSuggestions lists deleted/created pairs that look like one renamed object (M36-01).
+	MoveSuggestions []MoveSuggestion  `json:"moveSuggestions"`
+	Details         map[string]Detail `json:"-"`
 	// Applyable is false when the engine says the plan cannot be applied, or it is errored.
 	Applyable bool `json:"-"`
 	// Deferred counts changes the engine postponed; such a plan is incomplete.
@@ -199,7 +201,7 @@ func Unsupported(changes []Change, outputs []Output) (resources, outs int) {
 
 // Parse fails closed on non-plan input, unknown major formats and unsafe metadata.
 func Parse(input []byte) (Review, error) {
-	review := Review{Summary: map[string]int{}, Changes: []Change{}, Drift: []Change{}, Outputs: []Output{}, Warnings: []string{}, Details: map[string]Detail{}}
+	review := Review{Summary: map[string]int{}, Changes: []Change{}, Drift: []Change{}, Outputs: []Output{}, Warnings: []string{}, MoveSuggestions: []MoveSuggestion{}, Details: map[string]Detail{}}
 	if len(input) > state.MaxBytes {
 		return review, errors.New("plan exceeds 64 MiB limit")
 	}
@@ -267,6 +269,7 @@ func Parse(input []byte) (Review, error) {
 			review.Imports++
 		}
 	}
+	review.MoveSuggestions = suggestMoves(doc.Changes)
 	for _, raw := range doc.Drift {
 		detail, err := normalize(raw, true)
 		if err != nil {

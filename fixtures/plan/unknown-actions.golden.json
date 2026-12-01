@@ -54,6 +54,7 @@
   "warnings": [
     "1 resource change(s) and 1 output change(s) use an action combination Hclaro does not support. Applying is disabled for this plan; inspect these changes with the CLI."
   ],
+  "moveSuggestions": [],
   "imports": 0,
   "unsupportedActions": 2,
   "details": {

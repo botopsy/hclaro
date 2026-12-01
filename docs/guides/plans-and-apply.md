@@ -18,6 +18,17 @@ The review shows:
 
 Planning is available only for local execution (remote/cloud backends are refused) and one operation runs at a time. **Operations** lists the session's plans and applies with status, duration, exit code and their logs; this list is in memory only (the last 100 operations, logs of the last 10). Redacted metadata of every operation is also kept in [Operation history](history-and-git.md#operation-history).
 
+## Possible renames
+
+Renaming a resource, adding `count` or `for_each`, or moving it into a module makes the engine delete the old object and create a new one. When a plan has a delete and a create of the same type and provider that look like one object, Plan Review says so. Hclaro compares the top-level attributes of both sides on the server (values never reach the browser): an equal name-like attribute (`name`, `bucket`, `identifier`, `function_name`, …) with at least half of the other attributes equal, or at least 80% of the comparable attributes equal (60% is shown as medium confidence). A pair is offered only when each side is the other's single best match; ties produce no suggestion. At most 50 are shown. Replacements, data sources and imports are never candidates.
+
+- A card above the changes lists each pair with its confidence and reasons (same name attribute, most attributes equal, index added, moved into a module, renamed in the same module). Both rows carry a "Possible rename" chip.
+- **Review moved block…** shows the exact new file, `hclaro_moved_<id>.tf`, and the folder it goes in: the folder of the deepest module that contains both addresses (the calling module for a move into or out of a module). Select several pairs at once; they must belong in one folder. Hclaro refuses to write when an existing `moved` block already uses either address (`.tf` or `.tf.json`), when the old resource is still declared, when a file in that folder cannot be read, when the file exists, when Git ignores it, or when the folder is outside the project.
+- Writing the file plans nothing. Start a plan from the dialog's **Run plan…**: it should show the object as moved and no delete.
+- While a high-confidence suggestion exists, the Ready to apply card repeats the warning and the apply dialog asks for one extra acknowledgement. It never blocks the apply on its own: the suggestion is a guess, and the plan is authoritative.
+
+Hclaro only adds a new file. It never edits existing `.tf` files and never runs `state mv`.
+
 ## Apply
 
 Any plan, not only a replacement, can be applied when all of these hold:

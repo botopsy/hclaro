@@ -13,6 +13,7 @@ import { productionLike } from '../router';
 import { engineLabel } from '../lib/format';
 import { ProductionBadge } from '../components/ProductionBadge';
 import { errorMessage } from '../lib/errorMessage';
+import { hasHighSuggestion } from './Moves';
 
 const errorText = (e: unknown, fallback: string) => (errorMessage(e, fallback));
 
@@ -123,7 +124,10 @@ export function ApplyDialog({ plan, scope, project, onStarted, onClose }: { plan
   const mismatch = expected?.status === 'fail';
   const exec = report?.context.executionContext;
   const [signIn, setSignIn] = useState(false);
-  const allAcked = warnings.every(w => acked.has(w.id));
+  // Deletes that look like renames (M36-01): its own acknowledgement, never a blocker.
+  const renames = (plan.moveSuggestions ?? []).filter(s => s.confidence === 'high');
+  const [renameAck, setRenameAck] = useState(false);
+  const allAcked = warnings.every(w => acked.has(w.id)) && (!hasHighSuggestion(plan.moveSuggestions) || renameAck);
   const matches = !report?.phrase || typed === report.phrase;
   const ready = !!report && !report.blocked && !!report.binding && allAcked && matches && !checking;
 
@@ -200,6 +204,11 @@ export function ApplyDialog({ plan, scope, project, onStarted, onClose }: { plan
        return next;
      })} /> I reviewed this: {c.title.toLowerCase()}</label>
     </CheckRow>)}</ul></section>}
+
+    {renames.length > 0 && <section aria-labelledby="pf-renames"><h3 id="pf-renames">Possible renames</h3>
+     <p className="plan-warning" role="alert"><TriangleAlert size={15} /><span><strong>{renames.length} delete{renames.length === 1 ? ' looks' : 's look'} like {renames.length === 1 ? 'a rename' : 'renames'}</strong> and this plan destroys and recreates {renames.length === 1 ? 'the object' : 'them'}: {renames.slice(0, 5).map(s => <span key={s.from}><code>{s.from}</code> → <code>{s.to}</code>{' '}</span>)}{renames.length > 5 && `and ${renames.length - 5} more`}. A moved block would keep the object. Close this dialog to review them.</span></p>
+     <label className="ack-field"><input type="checkbox" checked={renameAck} disabled={!report || report.blocked} onChange={e => setRenameAck(e.target.checked)} /> I reviewed this: the deletes are not renames</label>
+    </section>}
 
     {mismatch && <p className="plan-warning" role="alert"><CircleX size={15} /><span><strong>AWS account mismatch.</strong> The verified identity is not the account this profile expects. Signing in again with the same profile will not fix this: change the AWS profile or sign in to the expected account. Nothing will be applied.</span></p>}
     {signIn && exec?.profileId && exec.projectId && <div className="profile-auth"><AuthPanel projectId={exec.projectId} profileId={exec.profileId} /><p className="muted">A sign-in does not resume this apply. When it completes, run the checks again; the earlier checks no longer count.</p></div>}

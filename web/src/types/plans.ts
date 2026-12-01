@@ -159,6 +159,24 @@ export type OutputChange = {
   unknown?: boolean;
   sensitive?: boolean;
 };
+// A deleted and a created object that look like one renamed object (M36-01). Addresses and fixed
+// reason codes only; the values they were scored from stay on the server.
+export type MoveSuggestion = {
+  from: string;
+  to: string;
+  type: string;
+  confidence: 'high' | 'medium';
+  reasons: string[];
+};
+export type MovedPreview = {
+  scope?: ScopeView;
+  dir: string;
+  file: string;
+  content: string;
+  sha256: string;
+  issues: { code: string; severity: 'error' | 'warning'; message: string }[];
+  blocked: boolean;
+};
 export type PlanSummary = {
   id: string;
   operationId: string;
@@ -193,6 +211,7 @@ export type Plan = {
   drift: PlanChange[];
   outputs: OutputChange[];
   warnings: string[];
+  moveSuggestions?: MoveSuggestion[];
   kind: PlanKind;
   replace: string[];
   imports: number;
