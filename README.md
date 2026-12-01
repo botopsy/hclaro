@@ -1,12 +1,27 @@
-# hclaro
+<div align="center">
 
-*By [BotOpsy](https://github.com/botopsy).* **A local-first workspace for Terraform and OpenTofu.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/assets/hclaro-wordmark-dark-transparent.svg">
+  <img src="docs/design/assets/hclaro-wordmark-light-transparent.svg" alt="hclaro" width="360">
+</picture>
+
+**A local-first workspace for Terraform and OpenTofu.**
 
 Hclaro is a single binary that starts a private web UI on your own machine for the project you run it in. Browse recorded state, review plans before anything changes, and apply only a reviewed saved plan after an explicit confirmation. No accounts, telemetry, cloud service or external runtime assets.
 
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/botopsy/hclaro?include_prereleases&label=release)](https://github.com/botopsy/hclaro/releases)
+[![Engines](https://img.shields.io/badge/engines-Terraform%20%7C%20OpenTofu-7B42BC)](docs/support-matrix.md)
+[![Local-first](https://img.shields.io/badge/local--first-no%20telemetry-2ea44f)](SECURITY.md)
+[![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
+
 [Install](#installation) · [Documentation](docs/README.md) · [Getting started](docs/GETTING_STARTED.md) · [Releases](https://github.com/botopsy/hclaro/releases)
 
-![Hclaro resource explorer with the grouped sidebar](docs/screenshots/navigation-expanded-dark.png)
+<img src="docs/screenshots/hclaro-demo.gif" alt="Hclaro demo: browsing resources and reviewing a plan" width="900">
+
+*By [BotOpsy](https://github.com/botopsy).*
+
+</div>
 
 ## Overview
 
