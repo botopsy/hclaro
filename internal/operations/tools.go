@@ -216,7 +216,7 @@ func toolSuccess(t engine.Tool, r *ToolResult) string {
 		return "Listed provider requirements. Requirements say which providers the configuration and state need; they do not prove which cloud account or identity is in use."
 	}
 	if n := len(r.Outputs.Items); n > 0 {
-		return fmt.Sprintf("Read the names, types and sensitivity of %d outputs. Values were discarded inside Hclaro and never displayed.", n)
+		return fmt.Sprintf("Read the names, types and sensitivity of %d outputs. The run kept no values.", n)
 	}
 	return "This workspace's state records no root module outputs."
 }

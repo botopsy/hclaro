@@ -1,13 +1,12 @@
 import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRight, Boxes, CheckCircle2, CircleX, Eye, EyeOff, FileCheck2, FileCode2, Info, KeyRound, LoaderCircle, LockKeyhole, Play, ShieldCheck, Terminal } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Boxes, CheckCircle2, CircleX, FileCheck2, FileCode2, Info, KeyRound, LoaderCircle, Play, ShieldCheck, Terminal } from 'lucide-react';
 import { api, send } from '../api';
 import { operationActive, type ContextInfo, type Operation, type OutputValue, type ToolName, type ToolResult } from '../types';
 import { RecordedContext } from '../profiles/ContextSummary';
 import { Button } from '../components/ui/button';
 import { Disclosure } from '../components/Disclosure';
 import { Dialog } from '../components/Dialog';
-import { CopyButton } from '../components/CopyButton';
 import { Segmented } from '../components/Segmented';
 import { EmptyState } from '../components/EmptyState';
 import { DataTable, type Column } from '../components/DataTable';
@@ -16,6 +15,7 @@ import { navigate, projectPath } from '../router';
 import { clock, duration } from '../lib/format';
 import { errorMessage } from '../lib/errorMessage';
 import { projectsQuery } from '../lib/queries';
+import { OutputValueCell, useOutputValues } from './outputValues';
 import { ScanResultPanel, ScannerCards, scanSummary } from './ScannerCards';
 
 type ToolInfo = {
@@ -50,7 +50,7 @@ export const tools: ToolInfo[] = [{
   title: 'Outputs',
   icon: KeyRound,
   argv: () => ['output', '-json'],
-  description: 'Shows output names, types and whether they are marked sensitive. Values are discarded inside Hclaro and never shown, including values that are not marked sensitive.'
+  description: 'Shows output names, types and whether they are marked sensitive. The run keeps no values; Show values in its result reads them again, only on click.'
 }];
 const toolTitle = { ...Object.fromEntries(tools.map(t => [t.name, t.title])), tflint: 'tflint', trivy: 'Trivy', checkov: 'Checkov' } as Record<ToolName, string>;
 const readsState = (tool: ToolName) => tool === 'providers' || tool === 'outputs-metadata';
@@ -192,7 +192,7 @@ const successText: Record<ToolName, string> = {
   validate: 'The configuration is valid. This checks syntax and internal consistency only: it is not a plan, does not detect drift and does not prove an apply would succeed.',
   'fmt-check': 'Every checked file is in canonical format. Nothing was written.',
   providers: 'Provider requirements of the configuration and of this workspace\'s state. They do not prove which cloud account or identity is in use.',
-  'outputs-metadata': 'Names, types and sensitivity of the root module outputs in this workspace\'s state. Values were discarded inside Hclaro and are never displayed.',
+  'outputs-metadata': 'Names, types and sensitivity of the root module outputs in this workspace\'s state. The run kept no values.',
   tflint: '', trivy: '', checkov: ''
 };
 
@@ -242,45 +242,13 @@ function ProvidersTable({ providers: p }: { providers: NonNullable<ToolResult['p
 // keeps them in this component's memory: nothing is stored, and a hidden value (sensitive or
 // secret-looking) appears only after its own Reveal.
 function OutputsTable({ outputs: o, contextId }: { outputs: NonNullable<ToolResult['outputs']>; contextId: string }) {
-  const [values, setValues] = useState<OutputValue[]>();
-  const [unlisted, setUnlisted] = useState(0);
-  const [revealed, setRevealed] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
-  async function show() {
-    setBusy('*');
-    setError('');
-    try {
-      const r = await send<{ outputs: OutputValue[]; unlisted: number }>('POST', `contexts/${contextId}/outputs/values`, {});
-      setValues(r.outputs);
-      setUnlisted(r.unlisted);
-      setRevealed({});
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy('');
-    }
-  }
-  async function reveal(name: string) {
-    setBusy(name);
-    setError('');
-    try {
-      const r = await send<{ value: string }>('POST', `contexts/${contextId}/outputs/${encodeURIComponent(name)}/reveal`, {});
-      setRevealed(current => ({ ...current, [name]: r.value }));
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy('');
-    }
-  }
+  const read = useOutputValues(async () => contextId);
+  const { values, unlisted, busy, error, show } = read;
   const rows: OutputValue[] = values || o.items.map(item => ({ ...item, hidden: true }));
   const hiddenCount = unlisted || o.hidden;
   return <>
    {rows.length ? <table className="resources-table tool-table"><thead><tr><th scope="col">Output</th><th scope="col">Type</th><th scope="col">Sensitive</th><th scope="col">Value</th></tr></thead><tbody>{rows.map(item => <tr key={item.name}><td className="mono">{item.name}</td><td className="mono">{item.type}</td><td>{item.sensitive ? <span className="hub-tag hub-tag-warn">Marked sensitive</span> : <span className="hub-tag hub-tag-ok">Not marked</span>}</td>
-     <td className="output-value">{!values ? <span className="muted">Not shown</span>
-      : revealed[item.name] !== undefined ? <><code className="mono revealed-value">{revealed[item.name]}</code> <CopyButton value={revealed[item.name]} label={`Copy value of ${item.name}`} iconOnly /> <Button type="button" variant="ghost" size="icon" aria-label="Hide" title="Hide" onClick={() => setRevealed(current => Object.fromEntries(Object.entries(current).filter(([name]) => name !== item.name)))}><EyeOff size={12} aria-hidden="true" /></Button></>
-      : item.hidden ? <><span className="redacted"><LockKeyhole size={11} />hidden</span> <Button type="button" variant="ghost" size="icon" aria-label={`Reveal ${item.name}`} title="Reveal" onClick={() => void reveal(item.name)} disabled={!!busy}>{busy === item.name ? <LoaderCircle className="spin" size={12} /> : <Eye size={12} aria-hidden="true" />}</Button></>
-      : <><code className="mono">{item.value}{item.truncated && '…'}</code> {!item.truncated && <CopyButton value={item.value || ''} label={`Copy value of ${item.name}`} iconOnly />}</>}</td></tr>)}</tbody></table> : <p className="muted">This workspace's state records no root module outputs.</p>}
+     <td className="output-value">{values ? <OutputValueCell item={item} outputs={read} /> : <span className="muted">Not shown</span>}</td></tr>)}</tbody></table> : <p className="muted">This workspace's state records no root module outputs.</p>}
    {hiddenCount > 0 && <p className="muted">{hiddenCount} output name{hiddenCount === 1 ? '' : 's'} that look{hiddenCount === 1 ? 's' : ''} like a secret or use{hiddenCount === 1 ? 's' : ''} unusual characters {hiddenCount === 1 ? 'is' : 'are'} not shown.</p>}
    {error && <p className="dialog-error" role="alert">{error}</p>}
    <div className="tool-actions"><Button size="small" variant="outline" onClick={() => void show()} disabled={!!busy}>{busy === '*' ? <><LoaderCircle className="spin" size={13} />Reading…</> : <><KeyRound size={13} />{values ? 'Refresh values' : 'Show values'}</>}</Button></div>
