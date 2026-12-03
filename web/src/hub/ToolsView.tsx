@@ -50,7 +50,7 @@ export const tools: ToolInfo[] = [{
   title: 'Outputs',
   icon: KeyRound,
   argv: () => ['output', '-json'],
-  description: 'Shows output names, types and whether they are marked sensitive. Values are discarded inside Hclaro and never shown, including values that are not marked sensitive.'
+  description: 'Shows output names, types and whether they are marked sensitive. The run keeps no values; Show values in its result reads them again, only on click.'
 }];
 const toolTitle = { ...Object.fromEntries(tools.map(t => [t.name, t.title])), tflint: 'tflint', trivy: 'Trivy', checkov: 'Checkov' } as Record<ToolName, string>;
 const readsState = (tool: ToolName) => tool === 'providers' || tool === 'outputs-metadata';
@@ -192,7 +192,7 @@ const successText: Record<ToolName, string> = {
   validate: 'The configuration is valid. This checks syntax and internal consistency only: it is not a plan, does not detect drift and does not prove an apply would succeed.',
   'fmt-check': 'Every checked file is in canonical format. Nothing was written.',
   providers: 'Provider requirements of the configuration and of this workspace\'s state. They do not prove which cloud account or identity is in use.',
-  'outputs-metadata': 'Names, types and sensitivity of the root module outputs in this workspace\'s state. Values were discarded inside Hclaro and are never displayed.',
+  'outputs-metadata': 'Names, types and sensitivity of the root module outputs in this workspace\'s state. The run kept no values.',
   tflint: '', trivy: '', checkov: ''
 };
 

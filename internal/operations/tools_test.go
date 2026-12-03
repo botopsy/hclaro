@@ -206,7 +206,7 @@ func TestOutputsMetadataNeverLeaksValues(t *testing.T) {
 	fake := &enginetest.Fake{VersionValue: "1.9.8", OutputsOut: capture(fixtures.Outputs, 0, "")}
 	op, text := h.run(t, h.request(engine.ToolOutputs, fake))
 	o := op.Tool.Outputs
-	if op.Status != Succeeded || len(o.Items) != 4 || o.Hidden != 1 || !o.Items[2].Sensitive || !strings.Contains(text, "Values were discarded") {
+	if op.Status != Succeeded || len(o.Items) != 4 || o.Hidden != 1 || !o.Items[2].Sensitive || !strings.Contains(text, "The run kept no values.") {
 		t.Fatalf("%+v %s", o, text)
 	}
 	fake.OutputsOut = capture(fixtures.Outputs, 1, "Error: Backend initialization required, please run \"terraform init\"\npassword="+fixtures.Canary)
