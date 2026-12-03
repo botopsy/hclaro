@@ -698,6 +698,11 @@
   white-space: nowrap;
 }
 
+/* An assumed-role ARN is wider than the dialog. */
+.dialog p code.auth-arn {
+  white-space: normal;
+}
+
 /* Redesign §2.4–2.5: shared run dialog and run states. */
 .run-sentence { margin: 0 0 12px; line-height: 1.55; }
 .run-state { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }

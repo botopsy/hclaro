@@ -10,6 +10,8 @@ Added:
 - Provider version checks (M36-04): off by default and unavailable with `--strict-local`; turn them on in Settings, then each provider card's **Check for updates** looks up the latest stable version on registry.terraform.io (registry.opentofu.org for OpenTofu). Only provider source names are sent, one GET each (4 at a time, 10 s, 2 MiB), private sources are skipped, and results stay in the page's memory. The switch is saved in `providers.json` (owner-only).
 
 Fixed:
+- Plan Review > Outputs: **Show values** reads the workspace's current output values on click, with per-output **Reveal** for sensitive and secret-looking ones, through the same routes as Tools > Outputs. A plan holds no values, so before an apply these are the old ones. For the project opened from the terminal it needs the project saved to the Hub.
+- The apply dialog no longer scrolls sideways on a long assumed-role ARN.
 - Scanner detection waits up to 30 seconds for `--version` (was 10), because Checkov can take 12 seconds to start and then showed "version could not be read"; the three scanners are now checked in parallel, so a slow one does not delay the others.
 
 ## 1.0.1 — 2026-11-27
