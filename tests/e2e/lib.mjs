@@ -65,5 +65,6 @@ export const nav = (page, label) => page.getByRole('button', {name: label, exact
 // aiSwitchOn opens Settings and waits for the AI switch, which is on by default (AI-01.14).
 export async function aiSwitchOn(page) {
   await nav(page, 'Settings')
+  await page.getByRole('tab', {name: 'AI assistance'}).click()
   await page.getByRole('group', {name: 'AI assistance'}).getByRole('button', {name: 'On', pressed: true}).waitFor()
 }

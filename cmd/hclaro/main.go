@@ -12,7 +12,7 @@ import (
 	"hclaro/internal/cli"
 )
 
-var version = "1.0.1"
+var version = "1.1.0"
 
 func main() { os.Exit(run()) }
 func run() int {

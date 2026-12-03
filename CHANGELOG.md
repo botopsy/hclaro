@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 — 2026-12-03
 
 Added:
 - Possible renames (M36-01): when a plan deletes one object and creates another of the same type and provider that look like the same object (equal name-like or most other top-level attributes, or the same resource with a new index or module), Plan Review shows a card above the changes ("N deletes look like renames. Applying would destroy and recreate them"), a "Possible rename" chip on both rows, a line in the Ready to apply card and, for high-confidence pairs, a separate acknowledgement in the apply dialog (it never blocks on its own). **Review moved block…** previews a new `hclaro_moved_<id>.tf` in the module folder that must hold the block, with a "Write … to this project" consent; the write never overwrites, never follows a symlink, refuses a folder Git ignores, an existing moved block for the address, a `from` resource still declared, and a configuration file it cannot read. Writing plans nothing: **Run plan…** opens the normal run dialog. Scoring runs on raw values inside `internal/plan`; the response carries addresses and fixed reason codes only. Recorded in history as "Moved block written" (paths, addresses and file hash). New routes `POST …/moves/preview` and `POST …/moves`.
