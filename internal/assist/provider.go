@@ -461,13 +461,15 @@ func (w *lineWatch) Write(p []byte) (int, error) {
 // the locale. Cloud (AWS_*, ARM_*, AZURE_*, GOOGLE_*), Terraform (TF_*), backend and Hclaro
 // variables are never passed.
 var baseEnv = []string{"PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR",
-	"USERPROFILE", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT", "TMP", "TEMP"}
+	"USERPROFILE", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT", "TMP", "TEMP", "COMSPEC", "PATHEXT", "WINDIR"}
 
 // Environ filters environ to the allowlist and adds TERM=dumb, as in the feasibility probe.
 func (c *CLI) Environ(environ []string) []string {
 	out := []string{}
 	for _, item := range environ {
 		key, _, _ := strings.Cut(item, "=")
+		// Windows names are case-insensitive and arrive as Path, SystemRoot.
+		key = strings.ToUpper(key)
 		if key != "TERM" && (slices.Contains(baseEnv, key) || slices.Contains(c.AuthEnv, key)) {
 			out = append(out, item)
 		}

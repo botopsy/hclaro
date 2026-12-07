@@ -163,6 +163,7 @@ var riskyKeyParts = []string{
 	"secret", "password", "passwd", "passphrase", "token", "credential",
 	"private_key", "client_key", "signing_key", "key_material", "access_key", "api_key", "license_key",
 	"connection_string", "user_data", "custom_data", "certificate_body", "certificate_chain", "certificate_pem", "cert_pem",
+	"shared_key", "pwd", "psk",
 	"kubeconfig", "kube_config", "authorization", "auth_header", "sas_url", "sas_token",
 }
 
@@ -180,6 +181,13 @@ func riskyKeyPattern() string {
 // are compared as lower-case letters and digits only, so privateKey, x-api-key and names
 // with invisible separators match like private_key and api_key.
 func RiskyKey(key string) bool {
+	// Words too short to match inside other words (bypass, compass): only as a whole word of
+	// the name (pass, db_pass, admin-pass, dsn).
+	for _, w := range strings.FieldsFunc(strings.ToLower(key), func(r rune) bool { return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9') }) {
+		if w == "pass" || w == "dsn" {
+			return true
+		}
+	}
 	// Folded and with other letters dropped: folding alone would turn pass\u0430word
 	// into passaword.
 	for _, k := range []string{alnum(key, false), alnum(key, true)} {
