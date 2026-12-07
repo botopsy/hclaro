@@ -462,6 +462,7 @@ Every API endpoint requires `Authorization: Bearer <launch-token>`. Requests the
 | `GET /api/v1/resources` | Summary page (default 50, max 200) and total matches |
 | `GET /api/v1/resources/{opaque-id}` | One redacted instance |
 | `GET /api/v1/session` | Per-launch CSRF token and version |
+| `GET /api/v1/update` | Whether a newer release exists (M35): `enabled`, `current`, `latest`, `available`, release `url`. Looked up at most once a day; `enabled` is false under `--strict-local` or `--no-update-check` |
 | `GET /api/v1/plans/options` | Plan and apply availability and reasons, engine, workspace, backend, selectable variable files |
 | `POST /api/v1/plans` | Start a plan: `{"acknowledgeBackendAccess":true,"varFiles":[],"replace":[<resource id>…],"profileId"?,"contextFingerprint"?}` → 202 operation; 409 if one is running or planning is unavailable, or a profile refusal (`context_changed`, `profile_workspace`, `profile_engine`, `var_file_*`, `env_missing`, `unsafe_cli_args`, `profile_not_found`, `profiles_unavailable`); 400 `invalid_replace` |
 | `GET /api/v1/plans`, `GET /api/v1/plans/{id}` | Plan summaries; one redacted plan with metadata, `source` fingerprint, `contextChanged`, `sourceStatus` and `apply` status |
