@@ -75,7 +75,7 @@ func (h *Hub) OutputValues(ctx context.Context, id, contextID string) (items []O
 		if o.Sensitive || state.RiskyKey(strings.ToLower(o.Name)) || state.LooksSecret(text) {
 			item.Hidden = true
 		} else if len(text) > maxShownOutput {
-			item.Value, item.Truncated = text[:maxShownOutput], true
+			item.Value, item.Truncated = strings.ToValidUTF8(text[:maxShownOutput], ""), true
 		} else {
 			item.Value = text
 		}

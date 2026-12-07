@@ -14,25 +14,34 @@ import (
 // revealLimit bounds reveals per minute, so a script running in the page cannot dump the state.
 const revealLimit = 10
 
-// outputRoutes show an open workspace's output values and reveal single ones on request. Each
-// call runs `output -json` once; values are sent with no-store and never logged, cached or
-// stored. Names that look like secrets and sensitive outputs are hidden until revealed.
-func outputRoutes(mux *http.ServeMux, hub *projects.Hub) {
+// readLimit matches the engine's read timeout, so a slow backend read is not cut off by the
+// server's shorter WriteTimeout.
+const readLimit = 45 * time.Second
+
+// newLimiter allows at most max calls in any rolling minute.
+func newLimiter(max int) func() bool {
 	var mu sync.Mutex
 	var recent []time.Time
-	allow := func() bool {
+	return func() bool {
 		mu.Lock()
 		defer mu.Unlock()
 		now := time.Now()
 		for len(recent) > 0 && now.Sub(recent[0]) >= time.Minute {
 			recent = recent[1:]
 		}
-		if len(recent) >= 30 {
+		if len(recent) >= max {
 			return false
 		}
 		recent = append(recent, now)
 		return true
 	}
+}
+
+// outputRoutes show an open workspace's output values and reveal single ones on request. Each
+// call runs `output -json` once; values are sent with no-store and never logged, cached or
+// stored. Names that look like secrets and sensitive outputs are hidden until revealed.
+func outputRoutes(mux *http.ServeMux, hub *projects.Hub) {
+	allow := newLimiter(30)
 	fail := func(w http.ResponseWriter, err error) {
 		var refusal *projects.ToolRefusal
 		switch {
@@ -66,7 +75,9 @@ func outputRoutes(mux *http.ServeMux, hub *projects.Hub) {
 			reasonJSON(w, 429, "outputs_rate_limited", "Too many requests in the last minute. Wait a moment, then try again.")
 			return
 		}
-		items, unlisted, err := hub.OutputValues(r.Context(), c.ProjectID, c.ID)
+		ctx, cancel := withDeadline(w, r, readLimit)
+		defer cancel()
+		items, unlisted, err := hub.OutputValues(ctx, c.ProjectID, c.ID)
 		if err != nil {
 			fail(w, err)
 			return
@@ -87,7 +98,9 @@ func outputRoutes(mux *http.ServeMux, hub *projects.Hub) {
 			reasonJSON(w, 429, "outputs_rate_limited", "Too many requests in the last minute. Wait a moment, then try again.")
 			return
 		}
-		value, err := hub.RevealOutput(r.Context(), c.ProjectID, c.ID, r.PathValue("name"))
+		ctx, cancel := withDeadline(w, r, readLimit)
+		defer cancel()
+		value, err := hub.RevealOutput(ctx, c.ProjectID, c.ID, r.PathValue("name"))
 		if err != nil {
 			fail(w, err)
 			return
@@ -99,21 +112,7 @@ func outputRoutes(mux *http.ServeMux, hub *projects.Hub) {
 // revealRoutes serves M30: one server-redacted scalar, on explicit request. The value is
 // returned once with no-store and is never logged, cached, stored or given to AI.
 func revealRoutes(mux *http.ServeMux, hub *projects.Hub) {
-	var mu sync.Mutex
-	var recent []time.Time
-	allow := func() bool {
-		mu.Lock()
-		defer mu.Unlock()
-		now := time.Now()
-		for len(recent) > 0 && now.Sub(recent[0]) >= time.Minute {
-			recent = recent[1:]
-		}
-		if len(recent) >= revealLimit {
-			return false
-		}
-		recent = append(recent, now)
-		return true
-	}
+	allow := newLimiter(revealLimit)
 	mux.HandleFunc("POST /api/v1/contexts/{cid}/resources/{rid}/reveal", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		c := openContext(w, r, hub)
@@ -135,7 +134,9 @@ func revealRoutes(mux *http.ServeMux, hub *projects.Hub) {
 			reasonJSON(w, 429, "reveal_rate_limited", "Too many reveals in the last minute. Wait a moment, then try again.")
 			return
 		}
-		raw, err := c.ReadState(r.Context())
+		ctx, cancel := withDeadline(w, r, readLimit)
+		defer cancel()
+		raw, err := c.ReadState(ctx)
 		switch {
 		case errors.Is(err, projects.ErrBusy):
 			reasonJSON(w, 409, "project_busy", "Another operation is running in this project. Wait for it to finish, then try again.")
