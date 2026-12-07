@@ -5,6 +5,7 @@ This guide takes you from a clean machine to hclaro showing one of your Terrafor
 ## 1. Requirements
 
 - macOS, Linux or Windows. Release archives exist for macOS arm64/amd64, Linux amd64/arm64 and Windows amd64; every package is run natively in CI before a release, and the test suite runs on macOS arm64, Linux amd64 and Windows amd64.
+- **Linux install not yet tried by hand.** The install steps below work as described on macOS and Windows. The Linux archives are built and run in CI, but nobody has installed Hclaro on a Linux machine yet with the script, Homebrew or an archive, so report anything that differs.
 - Terraform **1.5–1.17** or OpenTofu **1.6–1.13** on `PATH`. Hclaro uses your installed engine; it does not download one.
 - An initialized project (`terraform init` / `tofu init` already run), or use Hclaro's guided init from the Workspace Hub.
 - A browser on the same machine. Hclaro listens only on `127.0.0.1`.
@@ -13,7 +14,7 @@ This guide takes you from a clean machine to hclaro showing one of your Terrafor
 
 ### Option 0: install script
 
-macOS and Linux (and Windows from Git Bash): `curl -fsSL https://get.hclaro.dev | sh`. Windows: the same command from Git Bash (or MSYS2/Cygwin); native PowerShell is not supported by the script, use the archive in Option A. It checks the archive's sha256 against the release checksums before installing and stop on a mismatch. `HCLARO_VERSION=v<version>` pins a release, `INSTALL_DIR=<absolute folder>` chooses the folder (default `/usr/local/bin`, or `%LOCALAPPDATA%\Programs\hclaro` on Windows). The script asks for `sudo` only when `INSTALL_DIR` is not writable; it never edits `PATH` and runs only `hclaro --version`. Uninstall by deleting the binary (see [Uninstall and clean up](#uninstall-and-clean-up)). To pin the script itself, use its tag: `https://raw.githubusercontent.com/botopsy/hclaro/v<version>/scripts/install.sh`. Always write the full `https://`.
+macOS and Linux (and Windows from Git Bash): `curl -fsSL https://get.hclaro.dev | sh`. Windows: the same command from Git Bash (or MSYS2/Cygwin); native PowerShell is not supported by the script, use the archive in Option A. It checks the archive's sha256 against the release checksums before installing and stops on a mismatch. `HCLARO_VERSION=v<version>` pins a release, `INSTALL_DIR=<absolute folder>` chooses the folder (default `/usr/local/bin`, or `$HOME/.local/bin` on Windows). The script asks for `sudo` only when `INSTALL_DIR` is not writable; it never edits `PATH` and runs only `hclaro --version`. Uninstall by deleting the binary (see [Uninstall and clean up](#uninstall-and-clean-up)). Always write the full `https://`. To install again or to upgrade, run the same command: it installs the newest published release.
 
 ### Option A: download a release binary
 
@@ -48,7 +49,7 @@ brew install botopsy/tap/hclaro
 hclaro --version
 ```
 
-Homebrew downloads the release archive for your platform (macOS or Linux, Apple silicon/arm64 or Intel/amd64) and checks its pinned SHA-256, which comes from the release's checksums file. The binary is unsigned like any release binary but Homebrew does not flag it as downloaded, so Gatekeeper does not block it. Upgrade with `brew upgrade hclaro`; the formula is updated after each release, so it can lag a new GitHub release briefly.
+Homebrew downloads the release archive for your platform (macOS, or Linux, which is not yet tried; Apple silicon/arm64 or Intel/amd64) and checks its pinned SHA-256, which comes from the release's checksums file. The binary is unsigned like any release binary but Homebrew does not flag it as downloaded, so Gatekeeper does not block it. Upgrade with `brew upgrade hclaro`; the formula is updated after each release, so it can lag a new GitHub release briefly.
 
 ### Option B: build from source
 
@@ -116,12 +117,20 @@ The sidebar shows the current **project** and **workspace** at the top, then the
 
 More cases: [Troubleshooting](reference/troubleshooting.md).
 
-## Upgrade, go back and back up
+## Update, go back and back up
 
-There is no installer or auto-update: Hclaro never checks for new versions. Watch [GitHub Releases](https://github.com/botopsy/hclaro/releases) (**Watch → Custom → Releases**) and read the changelog in the release notes.
+**Checking for a new version.** Hclaro looks once a day for a newer release: one request to `api.github.com` that sends no project or user data. When one exists, a notice appears bottom right (**Hclaro <version> is available**) with a **What's new** link to the release notes and a copyable `brew upgrade botopsy/tap/hclaro` command. Dismissing it hides that version only; the next release shows it again. Nothing is downloaded or installed for you. The check never runs under `--strict-local`, and you can turn it off with `--no-update-check` or `HCLARO_NO_UPDATE_CHECK=1`. A failed lookup is retried after ten minutes and never blocks anything. To check by hand, compare `hclaro --version` with the latest release on [GitHub Releases](https://github.com/botopsy/hclaro/releases), and read the changelog in its notes.
 
-- **Upgrade:** quit every running Hclaro, then repeat steps 1–3 of Option A with the new archive, replacing the old binary.
-- **Go back:** install the older archive the same way. An older Hclaro opens configuration files written by a newer one read-only and never overwrites them; [config-compatibility.md](config-compatibility.md#upgrading-and-going-back) explains how to restore a backup or start fresh.
+**Updating.** Quit every running Hclaro first, then use the channel you installed with:
+
+- **Homebrew:** `brew upgrade botopsy/tap/hclaro`. The tap is updated after each release, so it can lag a new GitHub release briefly.
+- **Install script:** run the same `curl -fsSL https://get.hclaro.dev | sh` again (add `HCLARO_VERSION=v<version>` for a specific release).
+- **Archive:** repeat steps 1–3 of Option A with the new archive, replacing the old binary.
+- **Source:** `git pull`, then `make binary`.
+
+Then run `hclaro --version` to confirm.
+
+- **Go back:** install the older release the same way (for example `HCLARO_VERSION=v<version>` with the script, or the older archive). An older Hclaro opens configuration files written by a newer one read-only and never overwrites them; [config-compatibility.md](config-compatibility.md#upgrading-and-going-back) explains how to restore a backup or start fresh.
 - **Back up:** quit Hclaro and copy its configuration folder (see below). It holds no credentials or state, but it does list folder paths, resource addresses and profile names: keep the copy private.
 
 ## Uninstall and clean up

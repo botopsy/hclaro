@@ -12,7 +12,8 @@ hclaro [flags]
 | `--no-browser` | Print the URL instead of opening a browser. |
 | `--hub` | Open the [Workspace Hub](../guides/workspace-hub.md); the current directory is not read unless `--path` is given. |
 | `--no-hub-execution` | Keep Hub workspaces read-only: plans, applies and imports run only for the launch project. (`--experimental-hub-execution` is still accepted and does nothing.) |
-| `--strict-local` | Disable features that send data to third parties: [cost estimation](../guides/cost-estimation.md) and AI requests sent by Hclaro. |
+| `--strict-local` | Disable features that send data to third parties: [cost estimation](../guides/cost-estimation.md), AI requests sent by Hclaro, provider version checks and the update check. |
+| `--no-update-check` | Do not look up whether a newer Hclaro release exists (one request a day to `api.github.com`, no user data). Also `HCLARO_NO_UPDATE_CHECK=1`. See [Update](../GETTING_STARTED.md#update-go-back-and-back-up). |
 | `--claude-path FILE`, `--codex-path FILE` | Executables for [AI assistance](../guides/ai-assistance.md) (default: `claude` and `codex` on `PATH`). |
 | `--tflint-path FILE`, `--trivy-path FILE`, `--checkov-path FILE` | Executables for the optional [scanner cards](../guides/scanners.md) (default: `tflint`, `trivy` and `checkov` on `PATH`). |
 | `--export-history FILE` | Write the redacted [operation history](../guides/history-and-git.md#operation-history) to a new `.json` or `.md` file and exit. |
