@@ -41,6 +41,7 @@ Hclaro never deletes files you approved. After a failed plan or apply the review
    ```
 
    `destroy = false` is fixed; Hclaro never writes `destroy = true`.
+   To stop managing a whole module call, press **Stop managing…** on its card on the Modules page; the block is `from = module.name` and covers every instance of the module.
 3. A block covers the whole resource. If you ticked fewer instances than the resource has, confirm "I understand all N instances will be forgotten".
 4. Tick **Write <file> to this project** and press **Write file and plan**. The plan should show only `forget` for those addresses and no delete. Review it and apply it like any other plan: the apply dialog asks you to type `apply <workspace>` whenever something is forgotten.
 5. After the apply, the `removed` block has no further effect; delete it in a later commit.

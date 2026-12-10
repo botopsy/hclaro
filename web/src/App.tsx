@@ -327,6 +327,7 @@ function Workbench({
   const replaceBlocked = !w?.info.capabilities.canPlan ? w?.info.capabilities.planReason || 'Plans are unavailable for this workspace.' : runningOperation ? 'A command is running for this project.' : !replaceTargets.length ? 'Only managed instances can be replaced; data sources cannot.' : maxReplace !== undefined && replaceTargets.length > maxReplace ? `Select at most ${maxReplace} managed instances to replace.` : undefined;
   const removeTargets = checked.filter(r => r.mode === 'managed').map(r => r.address);
   const removeBlocked = !w?.info.capabilities.canPlan ? w?.info.capabilities.planReason || 'Plans are unavailable for this workspace.' : !w.info.capabilities.supportsRemovedBlocks ? removedUnsupported : runningOperation ? 'A command is running for this project.' : !removeTargets.length ? 'Only managed instances can be forgotten; data sources cannot.' : removeTargets.length > removedMaxSelection ? `Select at most ${removedMaxSelection} managed instances.` : undefined;
+  const moduleStopBlocked = !w?.info.capabilities.canPlan ? w?.info.capabilities.planReason || 'Plans are unavailable for this workspace.' : !w.info.capabilities.supportsRemovedBlocks ? removedUnsupported : runningOperation ? 'A command is running for this project.' : undefined;
   function choose(keys: Set<string>) {
     const rows = resources.data?.resources ?? [];
     setSelection(current => new Map(Array.from(keys, k => [k, current.get(k) ?? rows.find(r => r.id === k)] as const).filter((e): e is [string, Resource] => !!e[1])));
@@ -452,7 +453,7 @@ function Workbench({
             setMode(m);
             setView('Resources');
           }} />}
-     {view === 'Modules' && <ModulesGrid modules={w.modules} open={address => {
+     {view === 'Modules' && <ModulesGrid modules={w.modules} stop={(!scoped || hubExecution) ? { blocked: moduleStopBlocked, onStop: a => setRemoving([a]) } : undefined} open={address => {
               resetFilters();
               setGroupBy('module');
               // shortcut: the server's module filter is exact, so a module with its children is found by address prefix (a deeper module of the same name matches too); add a prefix filter server-side if that misleads.
