@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Box, GitCompareArrows, RefreshCcw, Check, Layers3, LoaderCircle, Menu, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Box, GitCompareArrows, RefreshCcw, Check, Layers3, LoaderCircle, Menu, Search, Unlink, X } from 'lucide-react';
 import { ApiError, api, openInNewTab, send } from './api';
 import type { DriftScan, ReplaceTarget, Resource, ResourcePage } from './types';
 import { contextPath, isExplorerView, navigate, parseRoute, productionLike, projectPath, takeLinkedResource, useRoute, workbenchKey, type Route } from './router';
 import { AddProjectDialog, HubView, ProjectView } from './hub/HubView';
 import { Button } from './components/ui/button';
 import { PlansView } from './plans/PlansView';
+import { RemovedDialog, removedMaxSelection, removedUnsupported } from './plans/Removed';
 import { OperationsView } from './plans/OperationsView';
 import { scopeKey, scopedPath } from './lib/scope';
 import { activeOperation, revealValue, useLimits } from './lib/queries';
@@ -130,6 +131,7 @@ function Workbench({
   // planned for replacement.
   const [selection, setSelection] = useState<ReadonlyMap<string, Resource>>(new Map());
   const [pendingReplace, setPendingReplace] = useState<ReplaceTarget[]>();
+  const [removing, setRemoving] = useState<string[]>();
   // Set when Drift asks for a separate normal plan: Plans opens its preflight once.
   const [planRequested, setPlanRequested] = useState(false);
   // Set by "Inspect impact" in a replace plan: Graph overlays that plan and selects the address.
@@ -151,6 +153,7 @@ function Workbench({
     setSelectionContext(contextId);
     setSelection(new Map());
     setPendingReplace(undefined);
+    setRemoving(undefined);
   }
   // Git routes of this tab's project: the launch project's at the API root, a Hub project's by ID.
   const gitBase = scoped ? gitPrefix(scoped.projectId) : w && !noLaunch ? '' : undefined;
@@ -322,6 +325,8 @@ function Workbench({
   const checked = Array.from(selection.values());
   const replaceTargets: ReplaceTarget[] = checked.filter(r => r.mode === 'managed').map(r => ({ id: r.id, address: r.address }));
   const replaceBlocked = !w?.info.capabilities.canPlan ? w?.info.capabilities.planReason || 'Plans are unavailable for this workspace.' : runningOperation ? 'A command is running for this project.' : !replaceTargets.length ? 'Only managed instances can be replaced; data sources cannot.' : maxReplace !== undefined && replaceTargets.length > maxReplace ? `Select at most ${maxReplace} managed instances to replace.` : undefined;
+  const removeTargets = checked.filter(r => r.mode === 'managed').map(r => r.address);
+  const removeBlocked = !w?.info.capabilities.canPlan ? w?.info.capabilities.planReason || 'Plans are unavailable for this workspace.' : !w.info.capabilities.supportsRemovedBlocks ? removedUnsupported : runningOperation ? 'A command is running for this project.' : !removeTargets.length ? 'Only managed instances can be forgotten; data sources cannot.' : removeTargets.length > removedMaxSelection ? `Select at most ${removedMaxSelection} managed instances.` : undefined;
   function choose(keys: Set<string>) {
     const rows = resources.data?.resources ?? [];
     setSelection(current => new Map(Array.from(keys, k => [k, current.get(k) ?? rows.find(r => r.id === k)] as const).filter((e): e is [string, Resource] => !!e[1])));
@@ -427,7 +432,7 @@ function Workbench({
       {selection.size > 0 && <div className="selection-bar" role="region" aria-label="Selection"><span><strong>{selection.size}</strong> selected</span><Button size="small" onClick={() => void copy(checked.map(r => r.address).join('\n'), 'Addresses')}>Copy addresses</Button><Button variant="outline" size="small" onClick={() => void copy(targetFlags(checked.map(r => r.address)), '-target flags')}>Copy -target flags</Button>{(!scoped || hubExecution) && <Button variant="outline" size="small" disabled={!!replaceBlocked} title={replaceBlocked ?? `Plan a replacement of the ${replaceTargets.length} managed instance${replaceTargets.length === 1 ? '' : 's'} selected.`} onClick={() => {
                   setPendingReplace(replaceTargets);
                   setView('Plans');
-                }}><RefreshCcw size={12} />Plan replacement…</Button>}{scoped && <Button variant="outline" size="small" disabled={selection.size > 200} title={selection.size > 200 ? 'Compare takes at most 200 selected resources.' : 'Compare these resources with another workspace. Nothing runs until you press Compare.'} onClick={() => {
+                }}><RefreshCcw size={12} />Plan replacement…</Button>}{(!scoped || hubExecution) && <Button variant="outline" size="small" disabled={!!removeBlocked} title={removeBlocked ?? `Stop managing the ${removeTargets.length} selected instance${removeTargets.length === 1 ? '' : 's'} with a removed block. The objects are kept.`} onClick={() => setRemoving(removeTargets)}><Unlink size={12} />Stop managing…</Button>}{scoped && <Button variant="outline" size="small" disabled={selection.size > 200} title={selection.size > 200 ? 'Compare takes at most 200 selected resources.' : 'Compare these resources with another workspace. Nothing runs until you press Compare.'} onClick={() => {
                   prefillCompare({ projectId: scoped.projectId, workspace: scoped.workspace, ...profile.selected ? { profileId: profile.selected } : {} }, checked.map(r => r.address));
                   navigate(globalPages.compare.path);
                 }}><GitCompareArrows size={12} />Add to Compare</Button>}<Button variant="ghost" size="small" onClick={() => setSelection(new Map())}><X size={12} />Clear</Button></div>}
@@ -492,6 +497,13 @@ function Workbench({
       requestSwitch(contextPath(scoped.projectId, ws, isExplorerView(view) ? view : 'Resources'));
     }} />}
   <UpdateNotice />
+  {removing && planScope && <RemovedDialog scope={planScope} addresses={removing} onClose={() => setRemoving(undefined)} onWritten={file => {
+    setNotice(`${file} written. Run a plan: it should show only forget actions.`);
+    setSelection(new Map());
+    setPlanRequested(true);
+    setPlanId(undefined);
+    setView('Plans');
+  }} />}
   {notice && <div role="status" className="toast"><Check size={15} />{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={13} /></button></div>}
  </div>;
 }

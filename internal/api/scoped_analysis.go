@@ -93,6 +93,12 @@ func (noScope) PreviewMoved(context.Context, imports.MovedRequest) (imports.Move
 func (noScope) WriteMoved(context.Context, imports.MovedRequest, string) (operations.MovedWritten, error) {
 	return operations.MovedWritten{}, operations.ErrNotFound
 }
+func (noScope) PreviewRemoved(context.Context, imports.RemovedRequest) (imports.RemovedPreview, error) {
+	return imports.RemovedPreview{}, operations.ErrNotFound
+}
+func (noScope) WriteRemoved(context.Context, imports.RemovedRequest, string) (operations.RemovedWritten, error) {
+	return operations.RemovedWritten{}, operations.ErrNotFound
+}
 func (noScope) DiscoveryPin(context.Context, bool, string, string) (discovery.Pin, []string, error) {
 	return discovery.Pin{}, nil, discovery.ErrNotFound
 }

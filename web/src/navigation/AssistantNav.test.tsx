@@ -11,7 +11,7 @@ import { itemsIn } from './config';
 const hubId = 'a'.repeat(32);
 const ws: Workspace = {
   status: 'ready', capturedAt: '2026-11-18T12:00:00Z',
-  info: { project: 'launch-stack', engine: 'terraform', version: '1.9.8', workspace: 'demo', backend: 'local', executionMode: 'local-cli', initialized: true, providerLock: true, warnings: [], capabilities: { canReadState: true, canPlan: true, canApplySavedPlan: true, supportsImportBlocks: true, supportsGeneratedConfig: true, canImport: true } },
+  info: { project: 'launch-stack', engine: 'terraform', version: '1.9.8', workspace: 'demo', backend: 'local', executionMode: 'local-cli', initialized: true, providerLock: true, warnings: [], capabilities: { canReadState: true, canPlan: true, canApplySavedPlan: true, supportsImportBlocks: true, supportsGeneratedConfig: true, supportsRemovedBlocks: true, canImport: true } },
   managed: 0, data: 0, modules: [], providers: {}, types: {}
 };
 let ai = false;

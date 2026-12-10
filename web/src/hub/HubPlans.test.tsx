@@ -33,7 +33,7 @@ function snapshot(cid: string): Workspace {
   return {
     status: 'ready', capturedAt: '2026-11-05T12:00:00Z',
     context: { id: cid, projectId: network, alias: 'network', rootPath: '/infra/network', engine: 'terraform', workspace: ws, dataDir: '.terraform', createdAt: '2026-11-05T12:00:00Z' },
-    info: { project: 'network', engine: 'terraform', version: '1.9.8', workspace: ws, backend: 'local', executionMode: 'local-cli', initialized: true, providerLock: true, warnings: [], capabilities: { canReadState: true, canPlan: true, canApplySavedPlan: true, supportsImportBlocks: true, supportsGeneratedConfig: true, canImport: false } },
+    info: { project: 'network', engine: 'terraform', version: '1.9.8', workspace: ws, backend: 'local', executionMode: 'local-cli', initialized: true, providerLock: true, warnings: [], capabilities: { canReadState: true, canPlan: true, canApplySavedPlan: true, supportsImportBlocks: true, supportsGeneratedConfig: true, supportsRemovedBlocks: true, canImport: false } },
     managed: 0, data: 0, modules: [{ address: '', parent: '', count: 0 }], providers: {}, types: {}
   };
 }
@@ -229,7 +229,7 @@ describe('Hub plan flow (M24.07)', { timeout: 20000 }, () => {
 
 // M24.08: import and replace in a Hub workspace go only to that workspace's own context.
 describe('Hub import and replace (M24.08)', { timeout: 20000 }, () => {
-  const importOptions = (cid: string) => ({ canImport: true, canApply: true, supportsImportBlocks: true, supportsGeneratedConfig: true, engine: 'terraform', version: '1.9.8', workspace: wsOf(cid), backend: 'local', varFiles: [], scope: options(cid).scope, executionContext: null, contextFingerprint: '' });
+  const importOptions = (cid: string) => ({ canImport: true, canApply: true, supportsImportBlocks: true, supportsGeneratedConfig: true, supportsRemovedBlocks: true, engine: 'terraform', version: '1.9.8', workspace: wsOf(cid), backend: 'local', varFiles: [], scope: options(cid).scope, executionContext: null, contextFingerprint: '' });
   const preview = { address: 'aws_s3_bucket.logs', file: 'imports.tf', content: 'import {\n  to = aws_s3_bucket.logs\n  id = "synthetic-logs"\n}\n', sha256: '7'.repeat(64), config: 'found', configFile: 'main.tf', canGenerate: false, issues: [], blocked: false };
   const resource = (n: number) => ({ id: String(n).repeat(32).slice(0, 32), address: `aws_s3_bucket.b${n}`, mode: 'managed', type: 'aws_s3_bucket', name: `b${n}`, provider: 'registry.terraform.io/hashicorp/aws', module: '', attributes: {} });
 
@@ -414,7 +414,7 @@ describe('Hub cloud discovery (M24.09)', { timeout: 20000 }, () => {
       if (rest === 'discovery/identity') return Response.json(verified.identity);
       if (dev && rest === `discovery/scans/${scan.id}`) return Response.json(scan);
       if (dev && rest.startsWith(`discovery/scans/${scan.id}/candidates/`)) return Response.json(prefill);
-      if (rest === 'imports/options') return Response.json({ canImport: true, canApply: true, supportsImportBlocks: true, supportsGeneratedConfig: true, engine: 'terraform', version: '1.9.8', workspace: wsOf(cid), backend: 'local', varFiles: [], scope: options(cid).scope, executionContext: null, contextFingerprint: '' });
+      if (rest === 'imports/options') return Response.json({ canImport: true, canApply: true, supportsImportBlocks: true, supportsGeneratedConfig: true, supportsRemovedBlocks: true, engine: 'terraform', version: '1.9.8', workspace: wsOf(cid), backend: 'local', varFiles: [], scope: options(cid).scope, executionContext: null, contextFingerprint: '' });
       return Response.json({ error: 'scan_not_found' }, { status: 404 });
     };
   }

@@ -31,6 +31,8 @@ type Capabilities struct {
 	SupportsGeneratedConfig bool   `json:"supportsGeneratedConfig"`
 	CanImport               bool   `json:"canImport"`
 	ImportReason            string `json:"importReason,omitempty"`
+	// SupportsRemovedBlocks gates Stop managing (M36-02): removed blocks need 1.7 or later.
+	SupportsRemovedBlocks bool `json:"supportsRemovedBlocks"`
 }
 type Info struct {
 	Project       string                       `json:"project"`
@@ -326,6 +328,7 @@ func (s *Store) Load(ctx context.Context, adapter engine.Adapter, engineName str
 	caps := &snap.Info.Capabilities
 	caps.SupportsImportBlocks = tfpolicy.Supports(engineName, version, tfpolicy.ImportBlocks)
 	caps.SupportsGeneratedConfig = caps.SupportsImportBlocks
+	caps.SupportsRemovedBlocks = tfpolicy.Supports(engineName, version, tfpolicy.RemovedBlocks)
 	switch {
 	case !caps.SupportsImportBlocks:
 		caps.ImportReason = "This engine version does not support import blocks. Use the manual recipe."
@@ -335,9 +338,9 @@ func (s *Store) Load(ctx context.Context, adapter engine.Adapter, engineName str
 		caps.CanImport = true
 	}
 	if s.readOnlyScope() {
-		keep := caps.SupportsImportBlocks
+		keep, removed := caps.SupportsImportBlocks, caps.SupportsRemovedBlocks
 		*caps = s.readOnly()
-		caps.SupportsImportBlocks, caps.SupportsGeneratedConfig = keep, keep
+		caps.SupportsImportBlocks, caps.SupportsGeneratedConfig, caps.SupportsRemovedBlocks = keep, keep, removed
 	}
 	s.set(snap)
 	input, err := adapter.State(ctx)

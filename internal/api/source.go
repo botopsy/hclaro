@@ -37,6 +37,8 @@ type execSource interface {
 	StartImport(ctx context.Context, req operations.ImportRequest) (operations.Operation, error)
 	PreviewMoved(ctx context.Context, req imports.MovedRequest) (imports.MovedPreview, error)
 	WriteMoved(ctx context.Context, req imports.MovedRequest, previewSHA256 string) (operations.MovedWritten, error)
+	PreviewRemoved(ctx context.Context, req imports.RemovedRequest) (imports.RemovedPreview, error)
+	WriteRemoved(ctx context.Context, req imports.RemovedRequest, previewSHA256 string) (operations.RemovedWritten, error)
 	StartDriftScan(ctx context.Context, req operations.DriftStart) (operations.Operation, operations.DriftScan, error)
 	DriftScans() []operations.DriftScanView
 	driftSource
@@ -97,6 +99,12 @@ func (l launchSource) PreviewMoved(_ context.Context, req imports.MovedRequest) 
 }
 func (l launchSource) WriteMoved(_ context.Context, req imports.MovedRequest, sha string) (operations.MovedWritten, error) {
 	return l.Manager.WriteMoved(req, sha)
+}
+func (l launchSource) PreviewRemoved(_ context.Context, req imports.RemovedRequest) (imports.RemovedPreview, error) {
+	return l.Manager.PreviewRemoved(req), nil
+}
+func (l launchSource) WriteRemoved(_ context.Context, req imports.RemovedRequest, sha string) (operations.RemovedWritten, error) {
+	return l.Manager.WriteRemoved(req, sha)
 }
 func (l launchSource) Operation(id string) (operations.Operation, *operations.Log, bool) {
 	if op, log, ok := l.Manager.Operation(id); ok {

@@ -64,6 +64,8 @@ type Env struct {
 	Snapshot         string
 	Index            state.Index
 	SupportsGenerate bool
+	// SupportsRemoved is true when the engine version knows removed blocks (Terraform/OpenTofu 1.7).
+	SupportsRemoved bool
 	// StateIDs returns the import IDs a state instance records for types it knows (the
 	// discovery catalog; that package imports this one), compared besides the id.
 	StateIDs func(typ string, attrs map[string]any) ([]string, bool)
@@ -315,6 +317,7 @@ func readBounded(path string, limit int64) ([]byte, error) {
 // found at the top level of the block.
 type resourceBlock struct {
 	file           string
+	line           int // 1-based line of the block header in a .tf file, 0 for JSON
 	count, forEach bool
 }
 
@@ -362,7 +365,7 @@ func findResource(dir string, a Address) (*resourceBlock, error) {
 		}
 		if loc := header.FindIndex(b); loc != nil {
 			count, forEach := metaArguments(b[loc[1]:])
-			return &resourceBlock{file: name, count: count, forEach: forEach}, nil
+			return &resourceBlock{file: name, line: 1 + bytes.Count(b[:loc[0]], []byte("\n")), count: count, forEach: forEach}, nil
 		}
 	}
 	return nil, nil

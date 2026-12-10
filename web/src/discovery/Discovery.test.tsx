@@ -40,7 +40,7 @@ function serve(state: { options: DiscoveryOptions; scans: DiscoveryScan[] }, ...
     if (url.endsWith('/discovery/scans')) return Response.json({ scans: state.scans });
     if (url.includes(`/discovery/scans/${scan.id}/candidates/`)) return Response.json(prefill);
     if (url.includes(`/discovery/scans/${scan.id}`)) return Response.json(scan);
-    if (url.includes('/imports/options')) return Response.json({ canImport: true, canApply: true, supportsImportBlocks: true, supportsGeneratedConfig: true, engine: 'terraform', version: '1.9.8', workspace: 'demo', backend: 'local', varFiles: [] });
+    if (url.includes('/imports/options')) return Response.json({ canImport: true, canApply: true, supportsImportBlocks: true, supportsGeneratedConfig: true, supportsRemovedBlocks: true, engine: 'terraform', version: '1.9.8', workspace: 'demo', backend: 'local', varFiles: [] });
     if (url.includes('/plans/options')) return Response.json({ canPlan: true, canApply: true, engine: 'terraform', version: '1.9.8', workspace: 'demo', backend: 'local', varFiles: [] });
     if (url.endsWith('/imports/preview')) return Response.json({ address: 'aws_s3_bucket.legacy_logs', file: 'imports.tf', content: 'import {\n  to = aws_s3_bucket.legacy_logs\n  id = "hclaro-legacy-logs"\n}\n', sha256: 'f'.repeat(64), config: 'found', configFile: 'main.tf', canGenerate: false, issues: [], blocked: false });
     if (url.endsWith('/imports')) return Response.json({ id: '9'.repeat(32), kind: 'plan', status: 'running' }, { status: 202 });

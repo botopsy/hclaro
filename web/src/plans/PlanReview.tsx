@@ -231,6 +231,7 @@ function ChangeDetails({ scope, planId, changeId, copy, source }: { scope: PlanS
   const rows = all ? d.attributes : d.attributes.slice(0, shownAttributes);
   return <div className="change-details" aria-label={`Change details for ${d.address}`}>
    {order && <p className="order-note"><TriangleAlert size={13} aria-hidden="true" />{order}.</p>}
+   {d.action === 'forget' && <p className="muted">Removed from state. The object is kept and is no longer managed by this workspace.</p>}
    {d.action === 'unknown' && <p className="plan-warning"><TriangleAlert size={14} />Unsupported action combination. Hclaro does not apply a plan containing it; treat it as potentially destructive and inspect it with the CLI.</p>}
    <dl className="metadata compact-metadata">
     <div><dt>Engine actions</dt><dd className="mono">{d.actions.join(', ')}</dd></div>

@@ -132,6 +132,9 @@ func (a Address) String() string {
 	for _, m := range a.Modules {
 		b.WriteString("module." + m.Name + m.Key.String() + ".")
 	}
+	if a.Type == "" { // a module call (removed blocks)
+		return strings.TrimSuffix(b.String(), ".")
+	}
 	b.WriteString(a.Type + "." + a.Name + a.Key.String())
 	return b.String()
 }
