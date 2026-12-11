@@ -104,7 +104,7 @@ describe('Project tools', () => {
     expect(card('Format check')).toHaveTextContent('never rewrites files');
     expect(card('Providers')).toHaveTextContent('Reads dev state');
     expect(card('Providers')).toHaveTextContent('do not show which cloud account or identity');
-    expect(card('Outputs')).toHaveTextContent('never shown, including values that are not marked sensitive');
+    expect(card('Outputs')).toHaveTextContent('The run keeps no values; Show values in its result reads them again, only on click.');
     expect(await screen.findByText('No runs yet')).toBeInTheDocument();
     expect(started()).toHaveLength(0);
   });

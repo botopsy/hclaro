@@ -22,7 +22,7 @@ hclaro releases are published by BotOpsy on the `botopsy/hclaro` GitHub reposito
    make build              # rebuilds internal/ui/dist and bin/hclaro
    git diff --exit-code -- internal/ui/dist   # the committed bundle must match
    make browser-test       # needs: npm --prefix web exec -- playwright install chromium
-   make cross VERSION=1.0.1
+   make cross VERSION=1.1.0
    ./dist/hclaro-$(go env GOOS)-$(go env GOARCH) --version
    ```
 
@@ -67,8 +67,8 @@ curl -s -o /dev/null -w '%{http_code}' -L <url>   # logged out
 Only the BotOpsy maintainer does this, after approving the release:
 
 ```sh
-git tag -a v1.0.1 -m "Hclaro 1.0.1"
-git push origin v1.0.1
+git tag -a v1.1.0 -m "Hclaro 1.1.0"
+git push origin v1.1.0
 ```
 
 The `Release` workflow then:
@@ -85,7 +85,7 @@ The `Release` workflow then:
 Then review the draft on the Releases page and publish it:
 
 ```sh
-gh release edit v1.0.1 --draft=false
+gh release edit v1.1.0 --draft=false
 ```
 
 A release is never overwritten. If the publish job fails after creating the draft, delete the draft on the Releases page and rerun the failed job. A dry run (`gh workflow run release.yml -f version=0.0.0-dryrun`, or any pull request that changes the workflow) validates, builds and smoke-tests without publishing.
@@ -128,7 +128,7 @@ The tap is the only copy of the formula (this repository no longer carries one);
 For each release, after the release is published (draft assets are not downloadable):
 
 ```sh
-v=1.0.1   # the new version
+v=1.1.0   # the new version
 curl -fsSL https://github.com/botopsy/hclaro/releases/download/v$v/hclaro_${v}_checksums.txt | grep -E '_(darwin|linux)_(amd64|arm64)\.tar\.gz$'
 # in a clone of botopsy/homebrew-tap, put the version into the four urls of Formula/hclaro.rb and each archive's SHA-256 next to it, then:
 grep -o 'url "[^"]*"' Formula/hclaro.rb | cut -d'"' -f2 | while read u; do curl -fsSL "$u" | shasum -a 256; done   # must match the four sha256 lines
@@ -159,10 +159,10 @@ Not implemented: no signing job, secret or placeholder exists. Adding signing ne
 
 Each stage starts only when the conditions listed for it are met and written down here. None is scheduled.
 
-1. **GitHub Releases (now).** Archives, checksums, SBOM and provenance attestations; users install and upgrade by hand ([GETTING_STARTED.md](GETTING_STARTED.md#2-install)). Hclaro never checks for or downloads updates.
+1. **GitHub Releases (now).** Archives, checksums, SBOM and provenance attestations; users install and upgrade by hand ([GETTING_STARTED.md](GETTING_STARTED.md#2-install)). Hclaro looks once a day for a newer release and shows a notice (M35: one request to the public `releases/latest` API, no user data, off under `--strict-local` and with `--no-update-check`), but never downloads or installs anything.
 2. **Homebrew tap (now, since 0.1.0-beta.3).** `brew install botopsy/tap/hclaro` installs the release archive ([Homebrew formula](#homebrew-formula)); the owner moved this ahead of the first release without a pre-release suffix on 2026-11-11. Conditions that still apply: a named maintainer who updates the formula for every release; the formula pins each platform's release archive URL and its SHA-256 and is tested as above before it is pushed; a written rollback (revert the formula commit and say so in the release notes); the tap repository has the same protected-branch and token rules as this one.
 3. **Scoop bucket, apt/rpm repositories, installers (`.pkg`, `.msi`).** Conditions: everything in stage 2, plus code signing for the platform concerned (installers in particular must not ask users to bypass Gatekeeper or SmartScreen), a key-management and rotation plan for any repository signing key, and someone able to answer platform-specific bugs.
-4. **Auto-update: not planned.** It would need a trusted channel design first: signed update metadata verified against a key shipped in the binary, a user-visible opt-in, no network contact without it (Hclaro's local-first promise), and a downgrade/rollback rule consistent with [config-compatibility.md](config-compatibility.md). Until such a design is reviewed, no update check, notification or download is added.
+4. **Auto-update: not planned.** It would need a trusted channel design first: signed update metadata verified against a key shipped in the binary, a user-visible opt-in, no network contact without it (Hclaro's local-first promise), and a downgrade/rollback rule consistent with [config-compatibility.md](config-compatibility.md). Until such a design is reviewed, Hclaro only notifies (the M35 notice) and never downloads or installs an update.
 
 Whatever the channel, configuration files follow [config-compatibility.md](config-compatibility.md): an older version never overwrites a file written by a newer one.
 

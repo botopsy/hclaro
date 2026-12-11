@@ -21,6 +21,7 @@ const (
 	releasePrefix = "https://github.com/botopsy/hclaro/releases/"
 	maxBody       = 256 << 10
 	timeout       = 5 * time.Second
+	retryAfter    = 10 * time.Minute
 )
 
 // Status is what the UI is told.
@@ -43,6 +44,7 @@ type Checker struct {
 	mu     sync.Mutex
 	last   Status
 	loaded bool
+	retry  bool
 	at     time.Time
 }
 
@@ -58,17 +60,23 @@ func (c *Checker) Status(ctx context.Context) Status {
 	if every == 0 {
 		every = 24 * time.Hour
 	}
+	if c.retry {
+		every = min(every, retryAfter) // a failed lookup is retried soon, not after a day
+	}
 	if c.loaded && time.Since(c.at) < every {
 		return c.last
 	}
-	c.last, c.loaded, c.at = c.lookup(ctx), true, time.Now()
+	var ok bool
+	c.last, ok = c.lookup(ctx)
+	c.loaded, c.at, c.retry = true, time.Now(), !ok
 	return c.last
 }
 
-func (c *Checker) lookup(ctx context.Context) Status {
-	s := Status{Enabled: true, Current: c.Current, CheckedAt: time.Now().UTC()}
-	if _, ok := parse(c.Current); !ok {
-		return s // a dev build is never "behind"
+// lookup reports ok=false when the lookup itself failed, so the caller retries sooner.
+func (c *Checker) lookup(ctx context.Context) (s Status, ok bool) {
+	s = Status{Enabled: true, Current: c.Current, CheckedAt: time.Now().UTC()}
+	if _, valid := parse(c.Current); !valid {
+		return s, true // a dev build is never "behind"
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -78,7 +86,7 @@ func (c *Checker) lookup(ctx context.Context) Status {
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return s
+		return s, false
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "hclaro/"+c.Current)
@@ -88,11 +96,11 @@ func (c *Checker) lookup(ctx context.Context) Status {
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return s
+		return s, false
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return s
+		return s, false
 	}
 	var rel struct {
 		Tag        string `json:"tag_name"`
@@ -100,19 +108,22 @@ func (c *Checker) lookup(ctx context.Context) Status {
 		Draft      bool   `json:"draft"`
 		Prerelease bool   `json:"prerelease"`
 	}
-	if json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&rel) != nil || rel.Draft || rel.Prerelease {
-		return s
+	if json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&rel) != nil {
+		return s, false
 	}
-	latest, ok := parse(rel.Tag)
+	if rel.Draft || rel.Prerelease {
+		return s, true
+	}
+	latest, valid := parse(rel.Tag)
 	cur, _ := parse(c.Current)
-	if !ok || !less(cur, latest) {
-		return s
+	if !valid || !less(cur, latest) {
+		return s, true
 	}
 	s.Latest, s.Available = strings.TrimPrefix(rel.Tag, "v"), true
 	if strings.HasPrefix(rel.URL, releasePrefix) {
 		s.URL = rel.URL
 	}
-	return s
+	return s, true
 }
 
 type semver struct {

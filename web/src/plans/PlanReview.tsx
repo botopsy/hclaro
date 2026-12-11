@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRightLeft, Ban, Braces, Clock, Copy, Fingerprint, GitBranch, Import, LoaderCircle, LockKeyhole, Pencil, Play, RefreshCcw, Rocket, Search, ShieldAlert, TriangleAlert, Waypoints, X } from 'lucide-react';
+import { ArrowRightLeft, Ban, Braces, Clock, Copy, Fingerprint, GitBranch, Import, KeyRound, LoaderCircle, LockKeyhole, Pencil, Play, RefreshCcw, Rocket, Search, ShieldAlert, TriangleAlert, Waypoints, X } from 'lucide-react';
 import { api, send } from '../api';
-import type { AttributeChange, ChangeDetail, EditorName, OutputChange, Plan, PlanAction, PlanChange, PlanSourceFingerprint, ScanSummary } from '../types';
+import type { AttributeChange, ChangeDetail, ContextInfo, ProjectList, EditorName, Plan, PlanAction, PlanChange, PlanSourceFingerprint, ScanSummary } from '../types';
 import { Button } from '../components/ui/button';
 import { DataTable, type Column } from '../components/DataTable';
 import { Dialog } from '../components/Dialog';
@@ -19,6 +19,7 @@ import { SourceLink } from '../git/editor';
 import { ConsoleAnchor, consoleLinksOn } from '../components/ConsoleLink';
 import { scanSummary } from '../hub/ScannerCards';
 import { errorMessage } from '../lib/errorMessage';
+import { OutputValueCell, useOutputValues } from '../hub/outputValues';
 import { hasHighSuggestion, MovedDialog, MoveSuggestions, movesAnchor, suggestedAddresses } from './Moves';
 import type { MoveSuggestion } from '../types';
 
@@ -127,7 +128,9 @@ export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpen
     <button role="tab" aria-selected={tab === 'drift'} onClick={() => setTab('drift')}>Changed outside {engine} <span>{plan.drift.length}</span></button>
     <button role="tab" aria-selected={tab === 'cost'} onClick={() => setTab('cost')}>Cost estimate</button>
    </div>
-   {tab === 'cost' ? <CostTab plan={plan} scope={scope} /> : tab === 'outputs' ? <Outputs outputs={plan.outputs} /> : <>
+   {/* Stays mounted so values that were read survive a tab switch. */}
+   <div hidden={tab !== 'outputs'}><Outputs plan={plan} scope={scope} /></div>
+   {tab === 'cost' ? <CostTab plan={plan} scope={scope} /> : tab === 'outputs' ? null : <>
     {tab === 'drift' && <p className="info-line">The engine noticed these objects changed outside {engine} while planning. The plan already accounts for them; they are not planned changes.{onOpenDrift && <Button variant="ghost" size="small" onClick={onOpenDrift}>See drift detection →</Button>}</p>}
     <div className="filter-row plan-filters"><div className="search-field compact"><Search size={14} /><input value={search} onChange={e => { setSearch(e.target.value); setLimit(pageSize); }} placeholder="Filter by address or type…" aria-label="Filter changes" />{search && <button className="clear-search" aria-label="Clear filter" onClick={() => setSearch('')}><X size={12} /></button>}</div>{tab === 'changes' && <label className="check"><input type="checkbox" checked={showNoOp} onChange={e => setShowNoOp(e.target.checked)} />Show unchanged</label>}{(actions.length > 0 || search) && <Button variant="ghost" size="small" onClick={() => { setActions([]); setSearch(''); }}><X size={12} />Reset</Button>}<span className="filter-count">{visible.length} shown</span></div>
     <section className="plan-changes" aria-label={tab === 'drift' ? 'Changes outside the engine' : 'Planned resource changes'}>
@@ -262,10 +265,26 @@ function AttributeTable({ rows }: { rows: AttributeChange[] }) {
   </tr>)}</tbody></table>;
 }
 
-// Output values are never shown (§4.3), sensitive or not: only the name and the change.
-function Outputs({ outputs }: { outputs: OutputChange[] }) {
-  if (!outputs.length) return <div className="empty-state"><Braces size={26} /><h2>No output changes</h2></div>;
-  return <div className="surface outputs"><table className="diff-table"><thead><tr><th scope="col">Output</th><th scope="col">Action</th><th scope="col">Value</th></tr></thead><tbody>{outputs.map(o => <tr key={o.name}><th scope="row"><code>{o.name}</code>{o.sensitive && <span className="flag"><LockKeyhole size={10} />sensitive</span>}</th><td><ActionBadge action={o.action} /></td><td className="muted">value hidden</td></tr>)}</tbody></table><p className="redaction-note"><LockKeyhole size={12} />Output values are never shown in Hclaro, including values that aren’t marked sensitive.</p></div>;
+// A plan carries no output values. "Show values" reads the workspace's current state through a
+// Hub context; the launch project opens its own Hub entry for that, with the plan's profile.
+function Outputs({ plan, scope }: { plan: Plan; scope: PlanScope }) {
+  const read = useOutputValues(async () => {
+    if (scope.kind === 'context') return scope.contextId;
+    const project = (await api<ProjectList>('projects')).projects?.find(p => p.launch);
+    if (!project) throw new Error('Save this project to the Hub to show output values.');
+    const profileId = plan.executionContext?.profileId;
+    return (await send<ContextInfo>('POST', 'contexts', { projectId: project.id, workspace: plan.workspace, reload: false, ...(profileId ? { profileId } : {}) })).id;
+  });
+  const { values, busy, error, show } = read;
+  if (!plan.outputs.length) return <div className="empty-state"><Braces size={26} /><h2>No output changes</h2></div>;
+  return <div className="surface outputs"><table className="diff-table"><thead><tr><th scope="col">Output</th><th scope="col">Action</th><th scope="col">Current value</th></tr></thead><tbody>{plan.outputs.map(o => {
+    const item = values?.find(v => v.name === o.name);
+    return <tr key={o.name}><th scope="row"><code>{o.name}</code>{o.sensitive && <span className="flag"><LockKeyhole size={10} />sensitive</span>}</th><td><ActionBadge action={o.action} /></td><td className="output-value">{!values ? <span className="muted">Not shown</span> : item ? <OutputValueCell item={item} outputs={read} /> : <span className="muted">Not in state, or its name looks like a secret</span>}</td></tr>;
+  })}</tbody></table>
+   {error && <p className="dialog-error" role="alert">{error}</p>}
+   <div className="tool-actions"><Button size="small" variant="outline" onClick={() => void show()} disabled={!!busy}>{busy === '*' ? <><LoaderCircle className="spin" size={13} />Reading…</> : <><KeyRound size={13} />{values ? 'Refresh values' : 'Show values'}</>}</Button></div>
+   <p className="redaction-note"><LockKeyhole size={12} />Values come from the workspace’s current state, not from this plan: before an apply they are the old ones. They are read only when you click and kept nowhere. Sensitive and secret-looking values stay hidden until you reveal them one by one.</p>
+  </div>;
 }
 
 // A one-line reminder of a finished scanner run that still describes this configuration. It

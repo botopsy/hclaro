@@ -19,3 +19,15 @@ func TestRiskyKeyLookalikes(t *testing.T) {
 		}
 	}
 }
+
+func TestRiskyKeyShortSecretNames(t *testing.T) {
+	for key, want := range map[string]bool{
+		"pass": true, "db_pass": true, "admin-pass": true, "dsn": true, "pwd": true, "psk": true, "pre_shared_key": true,
+		"shared_key": true, "kms_master_key_id": false,
+		"bypass": false, "compass": false, "passive": false, "password_policy_name": true, "region": false,
+	} {
+		if got := RiskyKey(key); got != want {
+			t.Errorf("RiskyKey(%q) = %v", key, got)
+		}
+	}
+}

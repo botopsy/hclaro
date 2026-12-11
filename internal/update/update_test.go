@@ -113,3 +113,28 @@ func TestLess(t *testing.T) {
 		}
 	}
 }
+
+func TestFailedLookupIsRetriedSoon(t *testing.T) {
+	var hits atomic.Int32
+	fail := true
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		if fail {
+			http.Error(w, "x", 500)
+			return
+		}
+		_, _ = w.Write([]byte(`{"tag_name":"v1.1.0"}`))
+	}))
+	defer s.Close()
+	k := &Checker{Current: "1.0.0", URL: s.URL}
+	k.Status(context.Background())
+	k.Status(context.Background())
+	if hits.Load() != 1 {
+		t.Fatalf("%d requests, want the failure cached briefly", hits.Load())
+	}
+	fail = false
+	k.at = time.Now().Add(-2 * retryAfter)
+	if !k.Status(context.Background()).Available {
+		t.Fatal("a failed lookup was not retried after retryAfter")
+	}
+}

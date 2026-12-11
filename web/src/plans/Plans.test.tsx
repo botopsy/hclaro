@@ -218,9 +218,9 @@ describe('Plans', () => {
     expect(screen.queryByLabelText('Change details for module.compute.aws_instance.main[0]')).not.toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /Outputs/ }));
     expect(screen.getByText('db_password').closest('tr')).toHaveTextContent('sensitive');
-    // Output values are never shown, sensitive or not.
-    expect(screen.getByText('db_password').closest('tr')).toHaveTextContent('value hidden');
-    expect(screen.getByText(/Output values are never shown in Hclaro/)).toBeInTheDocument();
+    // Nothing is read until the user asks.
+    expect(screen.getByText('db_password').closest('tr')).toHaveTextContent('Not shown');
+    expect(screen.getByRole('button', { name: 'Show values' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /Changed outside/ }));
     expect(screen.getByText('aws_s3_bucket.artifacts')).toBeInTheDocument();
   });
