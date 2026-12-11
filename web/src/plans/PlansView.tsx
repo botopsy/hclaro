@@ -167,7 +167,7 @@ export function PlansView({
      {live.engineDiagnostics.length > 0 && <Disclosure summary={`Engine diagnostics (${live.engineDiagnostics.length})`}><Diagnostics operation={live} /></Disclosure>}
     </>}
    </RunState>}
-   {applied && <ApplyResult operation={applied} changes={appliedPlan && planTotal(appliedPlan.summary)} source={appliedPlan?.source} canPlan={canPlan} onRunPlan={runPlan} openHistory={openHistory} openGit={openGit} />}
+   {applied && <ApplyResult operation={applied} forgotten={appliedPlan?.summary.forget} changes={appliedPlan && planTotal(appliedPlan.summary)} source={appliedPlan?.source} canPlan={canPlan} onRunPlan={runPlan} openHistory={openHistory} openGit={openGit} />}
    {failed && plan.data && <p className="info-line">Below is the previous successful plan, created at {clock(plan.data.createdAt)}. It does not reflect the run above.</p>}
    {hidePlan ? <Button variant="ghost" onClick={() => setRevealedApply(applied.id)}>Show the plan that was applied</Button> : plan.isPending && shownId ? <div className="empty-state" role="status"><LoaderCircle className="spin" /><p>Loading plan…</p></div> : plan.error ? <ErrorState inline message={plan.error instanceof ApiError && plan.error.code === 'plan_not_found' ? 'This plan is not kept here: it was applied, replaced by a newer plan, expired, or belongs to a view that is no longer open. Nothing ran.' : plan.error.message}>{planId && <Button variant="outline" onClick={() => choosePlan(undefined)}>Show the latest plan</Button>}</ErrorState> : plan.data ? <PlanReview key={plan.data.id} plan={plan.data} scope={scope} source={source} copy={copy} busy={!!running} canPlan={canPlan} onApply={() => setApplying(true)} onDiscarded={() => { discardedIds.add(shownId!); setDiscarded([...discardedIds]); choosePlan(undefined); }} onRunPlan={runPlan} onOpenDrift={openDrift} onInspectImpact={inspectImpact} /> : empty && <EmptyState icon={<FileDiff size={28} />} title="No plans yet" action={<Button onClick={runPlan} disabled={!canPlan}><Play size={14} />Run plan</Button>} how={<p>A plan lists every proposed change: creates, updates, replacements, deletions, data reads and output changes. Hclaro keeps the saved plan for a limited time, and nothing is applied until you review it and confirm.</p>}>Run a plan to see every change {options.data ? engineLabel(options.data.engine) : 'the engine'} proposes for {project}.</EmptyState>}
    {preflightOpen && options.data && <PlanDialog options={options.data} project={project} replace={replace} busy={starting} error={startError} onConfirm={(varFiles, fingerprint) => void start(varFiles, fingerprint)} onClose={closePreflight} />}
@@ -220,7 +220,7 @@ export function isCleanApply(op: Operation) {
 
 // Process exit is not the same as infrastructure state: the outcome is reported separately
 // from whether state was re-read.
-function ApplyResult({ operation, changes, source, canPlan, onRunPlan, openHistory, openGit }: { operation: Operation; changes?: number; source?: PlanSourceFingerprint; canPlan: boolean; onRunPlan: () => void; openHistory?: () => void; openGit?: () => void }) {
+function ApplyResult({ operation, changes, forgotten, source, canPlan, onRunPlan, openHistory, openGit }: { operation: Operation; changes?: number; forgotten?: number; source?: PlanSourceFingerprint; canPlan: boolean; onRunPlan: () => void; openHistory?: () => void; openGit?: () => void }) {
   const ok = operation.status === 'succeeded';
   // Engine success with a failed state read is not a clean success: warn, never show it as healthy.
   const clean = ok && !operation.stateReloadFailed;
@@ -242,6 +242,7 @@ function ApplyResult({ operation, changes, source, canPlan, onRunPlan, openHisto
       <li><CircleCheck size={13} aria-hidden="true" />State read again at {clock(operation.completedAt ?? operation.startedAt)}</li>
       <li className="muted" title="Hclaro has no health probe; the engine recording a change does not mean the service works.">Service health: not checked</li>
      </ol>
+     {!!forgotten && <p>{forgotten} object{forgotten === 1 ? ' was' : 's were'} removed from state and kept. The <code>removed</code> block is only needed once; consider deleting it in a later commit.</p>}
      {operation.import && <p>Imported <code>{operation.import.address}</code>. It appears in the resource explorer once the reloaded state records it.</p>}
      {dirty > 0 && <p className="plan-warning" role="note"><GitBranch size={14} /><span>Applied from {sourceLabel({ ...source!, dirty: false })} with {dirty} uncommitted IaC file{dirty === 1 ? '' : 's'}. Commit {dirty === 1 ? 'it' : 'them'} so the repo matches what is deployed.</span>{openGit && <Button variant="outline" size="small" onClick={openGit}>Open Git</Button>}</p>}
      <Diagnostics operation={operation} />

@@ -34,6 +34,7 @@ const kinds: Record<HistoryKind, string> = {
   assist: 'AI analysis',
   'assist-change': 'AI proposed change',
   'moved-block-written': 'Moved block written',
+  'removed-block-written': 'Removed block written',
   unknown: 'Unknown operation'
 };
 const statusLabels: Record<HistoryStatus, string> = {
@@ -232,6 +233,7 @@ function HistoryDetails({ id, copy, writable, onClose, onDeleted }: { id: string
      {e.context?.profileName && <div><dt>Profile</dt><dd>{e.context.profileName} <span className="muted">revision {e.context.profileRevision}</span></dd></div>}
      {(e.context?.fingerprint || e.plan?.fingerprint) && <div><dt>Context</dt><dd className="mono" title="Equal fingerprints mean the same engine, workspace, variable files, configuration and environment names.">{e.plan?.fingerprint || e.context?.fingerprint}</dd></div>}
      {e.git && <div><dt>Git</dt><dd className="history-git"><GitBranch size={12} aria-hidden="true" /><span className="mono">{e.git.commit.slice(0, 12)}</span>{e.git.branch && <span className="muted"> · {e.git.branch}</span>} <Button variant="ghost" size="icon" aria-label="Copy commit" onClick={() => void copy(e.git!.commit, 'Commit')}><Copy size={12} /></Button></dd></div>}
+     {e.removed && <div><dt>Removed blocks</dt><dd><code>{e.removed.dir === '.' ? e.removed.file : `${e.removed.dir}/${e.removed.file}`}</code> · <span className="mono" title={e.removed.sha256}>{e.removed.sha256.slice(0, 12)}</span> <span className="muted">(file content not kept)</span><ul>{e.removed.addresses.map(a => <li key={a}><code>{a}</code></li>)}</ul></dd></div>}
      {e.moved && <div><dt>Moved blocks</dt><dd><code>{e.moved.dir === '.' ? e.moved.file : `${e.moved.dir}/${e.moved.file}`}</code> · <span className="mono" title={e.moved.sha256}>{e.moved.sha256.slice(0, 12)}</span> <span className="muted">(file content not kept)</span><ul>{e.moved.pairs.map(p => <li key={p.from + p.to}><code>{p.from}</code> → <code>{p.to}</code></li>)}</ul></dd></div>}
      {e.assist && e.kind === 'assist-change' && <div><dt>Proposed change</dt><dd>{e.assist.path ? <code>{e.assist.path}</code> : 'invalid path'} · {e.assist.provider}{e.assist.baseSha256 && <> · before <span className="mono" title={e.assist.baseSha256}>{e.assist.baseSha256.slice(0, 12)}</span></>}{e.assist.newSha256 && <> · proposed <span className="mono" title={e.assist.newSha256}>{e.assist.newSha256.slice(0, 12)}</span></>} <span className="muted">(file content not kept)</span></dd></div>}
      {e.assist && e.kind !== 'assist-change' && <div><dt>AI message</dt><dd>{e.assist.provider} · {e.assist.contextKind}{e.assist.prompt && <> · <span className="mono">{e.assist.prompt}</span></>} <span className="mono" title={`SHA-256 of the text sent: ${e.assist.packageSha256}`}>{e.assist.packageSha256.slice(0, 12)}</span> <span className="muted">(sent text and reply not kept)</span></dd></div>}

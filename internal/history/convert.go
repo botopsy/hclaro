@@ -121,9 +121,9 @@ func status(ev Event) string {
 func (s *Store) convert(ev Event) HistoryEntry {
 	e := HistoryEntry{
 		ID: ev.ID, Kind: kindOf(ev.Kind).Kind, Action: word(ev.Action), Status: status(ev), StartedAt: ev.StartedAt, DurationMs: ev.DurationMs,
-		Engine: word(ev.Engine), Command: []string{}, Excerpt: []Line{}, Assist: scrubAssist(ev.Assist), Moved: scrubMoved(ev.Moved),
+		Engine: word(ev.Engine), Command: []string{}, Excerpt: []Line{}, Assist: scrubAssist(ev.Assist), Moved: scrubMoved(ev.Moved), Removed: scrubRemoved(ev.Removed),
 	}
-	if e.ID == "" && (e.Kind == "assist-change" || e.Kind == "moved-block-written") {
+	if e.ID == "" && (e.Kind == "assist-change" || e.Kind == "moved-block-written" || e.Kind == "removed-block-written") {
 		// A change decision is one event; operations carry their own ID for start and end.
 		e.ID = ids.New()
 	}
@@ -318,6 +318,8 @@ func outcome(e *HistoryEntry, ev Event) Outcome {
 		return Outcome{Result: map[bool]string{true: "answered", false: "not_answered"}[e.Status == StatusSucceeded], Summary: summary}
 	case "moved-block-written":
 		return Outcome{Result: "completed", Summary: "Hclaro wrote a new file with moved blocks at the user's request. Nothing was planned or applied; the file changes nothing until a reviewed plan is applied.", Verified: true}
+	case "removed-block-written":
+		return Outcome{Result: "completed", Summary: "Hclaro wrote a new file with removed blocks at the user's request. Nothing was planned or applied; the file changes nothing until a reviewed plan is applied.", Verified: true}
 	case "assist-change":
 		summary, ok := changeSummaries[ev.Outcome]
 		if !ok {
@@ -391,6 +393,7 @@ func scrubEntry(e HistoryEntry) HistoryEntry {
 	}
 	e.Assist = scrubAssist(e.Assist)
 	e.Moved = scrubMoved(e.Moved)
+	e.Removed = scrubRemoved(e.Removed)
 	e.Outcome.Result, e.Outcome.Summary = word(e.Outcome.Result), clean(e.Outcome.Summary, maxMessage)
 	if e.Git != nil && (!hexPattern.MatchString(e.Git.Commit) || len(e.Git.Commit) > 64) {
 		e.Git = nil

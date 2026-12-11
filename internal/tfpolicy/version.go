@@ -53,6 +53,8 @@ const (
 	// InitJSON: `init -json` (Terraform 1.9). OpenTofu stays on human output because its
 	// support has not been verified here.
 	InitJSON
+	// RemovedBlocks: `removed` blocks with lifecycle { destroy = false } (Terraform 1.7, OpenTofu 1.7).
+	RemovedBlocks
 )
 
 // Supports reports whether a supported engine version has feature. Import, refresh-only and
@@ -63,6 +65,9 @@ func Supports(name, version string, feature Feature) bool {
 	}
 	if feature == InitJSON {
 		return name == "terraform" && minor(version) >= 9
+	}
+	if feature == RemovedBlocks {
+		return minor(version) >= 7
 	}
 	return true
 }

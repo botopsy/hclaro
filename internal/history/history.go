@@ -75,6 +75,7 @@ var kindTable = []kindInfo{
 	{"assist", "AI analysis", false},
 	{"assist-change", "AI proposed change", false},
 	{"moved-block-written", "Moved block written", false},
+	{"removed-block-written", "Removed block written", false},
 	{KindUnknown, "Unknown operation", true},
 }
 
@@ -123,6 +124,7 @@ type HistoryEntry struct {
 	Plan        *PlanSummary    `json:"plan,omitempty"`
 	Assist      *AssistSummary  `json:"assist,omitempty"`
 	Moved       *MovedSummary   `json:"moved,omitempty"`
+	Removed     *RemovedSummary `json:"removed,omitempty"`
 	Outcome     Outcome         `json:"outcome"`
 	Git         *GitIdentity    `json:"git,omitempty"`
 	Excerpt     []Line          `json:"excerpt"`
@@ -156,6 +158,7 @@ type Event struct {
 	Plan           *PlanSummary
 	Assist         *AssistSummary
 	Moved          *MovedSummary
+	Removed        *RemovedSummary
 	Excerpt        []Line
 	ExcerptOmitted int64
 	// What the outcome is derived from. Outcome is an apply's outcome, a completed drift
@@ -222,6 +225,16 @@ type MovedSummary struct {
 	File   string      `json:"file"`
 	SHA256 string      `json:"sha256"`
 	Pairs  []MovedPair `json:"pairs"`
+}
+
+// RemovedSummary is the metadata of a removed-block file Hclaro wrote (M36-02): folder and
+// file name relative to the project, the addresses selected and the SHA-256 of the file.
+// Never file content.
+type RemovedSummary struct {
+	Dir       string   `json:"dir"`
+	File      string   `json:"file"`
+	SHA256    string   `json:"sha256"`
+	Addresses []string `json:"addresses"`
 }
 
 // MovedPair is one rename in a MovedSummary.
@@ -966,6 +979,18 @@ func scrubMoved(m *MovedSummary) *MovedSummary {
 	}
 	for _, p := range m.Pairs[:min(len(m.Pairs), 50)] {
 		out.Pairs = append(out.Pairs, MovedPair{From: cleanAddress(p.From), To: cleanAddress(p.To)})
+	}
+	return out
+}
+
+func scrubRemoved(r *RemovedSummary) *RemovedSummary {
+	if r == nil {
+		return nil
+	}
+	moved := scrubMoved(&MovedSummary{Dir: r.Dir, File: r.File, SHA256: r.SHA256})
+	out := &RemovedSummary{Dir: moved.Dir, File: moved.File, SHA256: moved.SHA256, Addresses: []string{}}
+	for _, a := range r.Addresses[:min(len(r.Addresses), 50)] {
+		out.Addresses = append(out.Addresses, cleanAddress(a))
 	}
 	return out
 }

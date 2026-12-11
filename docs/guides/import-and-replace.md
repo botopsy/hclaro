@@ -22,3 +22,28 @@ The same write rules apply to the `moved` blocks Hclaro suggests for likely rena
 The engine can generate the resource block (`-generate-config-out`) for root-module addresses without an instance key when no block exists. It writes a second new file, `<name>_generated.tf`, during the plan. The review shows a redacted copy of it before anything can be applied; the file on disk contains the values the engine read from the object, so review it before committing it.
 
 Hclaro never deletes files you approved. After a failed plan or apply the review says how to retry (fix the file, then run any plan: plans include import blocks in your configuration) or back out (delete the file). When importing through Hclaro is unavailable, for example for remote execution backends, the wizard still checks the request and shows a manual recipe: the import block plus `plan -out`, `show` and `apply` of the saved plan. The legacy `import` command is shown only as a labeled alternative because it writes state without a reviewable plan.
+
+## Stop managing a resource
+
+`state rm` stays disabled in Hclaro. To make Terraform or OpenTofu 1.7 or later forget an object and keep it (handing it to another project, manual ownership, splitting a state), use a `removed` block:
+
+1. Delete or comment out the resource block in your configuration. Hclaro never edits your `.tf` files; the dialog names the file and line while the block is still there, and **Check again** re-reads it.
+2. In Resources, tick the managed instances and press **Stop managing…**. The dialog shows the exact blocks and the new file, `hclaro_removed_<id>.tf`:
+
+   ```hcl
+   removed {
+     from = aws_s3_bucket.legacy
+
+     lifecycle {
+       destroy = false
+     }
+   }
+   ```
+
+   `destroy = false` is fixed; Hclaro never writes `destroy = true`.
+   To stop managing a whole module call, press **Stop managing…** on its card on the Modules page; the block is `from = module.name` and covers every instance of the module.
+3. A block covers the whole resource. If you ticked fewer instances than the resource has, confirm "I understand all N instances will be forgotten".
+4. Tick **Write <file> to this project** and press **Write file and plan**. The plan should show only `forget` for those addresses and no delete. Review it and apply it like any other plan: the apply dialog asks you to type `apply <workspace>` whenever something is forgotten.
+5. After the apply, the `removed` block has no further effect; delete it in a later commit.
+
+Hclaro refuses to write when the resource is still declared, when a `removed`, `moved` or `import` block already names the address, when the file exists, or when Git ignores it. On Terraform 1.6 and OpenTofu 1.6 the action is disabled.

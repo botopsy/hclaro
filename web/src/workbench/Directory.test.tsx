@@ -15,6 +15,17 @@ describe('Modules', () => {
   it('makes one card per top-level module plus root, counting nested modules', () => {
     expect(moduleCards(modules).map(c => [c.module.address, c.total, c.children.length])).toEqual([['', 3, 0], ['module.compute', 52, 2], ['module.compute2', 1, 0]]);
   });
+  it('offers Stop managing on module cards, never on the root, and says why when blocked', async () => {
+    const onStop = vi.fn();
+    const { rerender } = render(<ModulesGrid modules={modules} open={vi.fn()} stop={{ onStop }} />);
+    expect(within(screen.getByRole('article', { name: 'Root module' })).queryByRole('button', { name: /Stop managing/ })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Stop managing module.compute' }));
+    expect(onStop).toHaveBeenCalledWith('module.compute');
+    rerender(<ModulesGrid modules={modules} open={vi.fn()} stop={{ onStop, blocked: 'Needs Terraform 1.7 or OpenTofu 1.7 or later.' }} />);
+    const blocked = screen.getByRole('button', { name: 'Stop managing module.compute' });
+    expect(blocked).toBeDisabled();
+    expect(blocked).toHaveAttribute('title', 'Needs Terraform 1.7 or OpenTofu 1.7 or later.');
+  });
   it('shows the short name, full address, total and child modules, and opens resources', async () => {
     const open = vi.fn();
     render(<ModulesGrid modules={modules} open={open} />);

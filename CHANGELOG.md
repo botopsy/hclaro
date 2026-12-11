@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+Added:
+- Stop managing (M36-02): select managed instances in Resources and press **Stop managing…** to write a `removed` block with `destroy = false` (Terraform 1.7+, OpenTofu 1.7+; disabled with the reason on older engines) into a new `hclaro_removed_<id>.tf`, then plan it. The next plan shows only `forget` actions; the objects are kept. The block covers every instance of a resource, so selecting one instance of a `count` or `for_each` resource asks you to confirm all N. Hclaro never writes `destroy = true`, never edits your resource blocks (delete the declaration first; the dialog names the file and line and has **Check again**), and refuses when a `removed`, `moved` or `import` block already names the address, when the file exists, or when Git ignores it. Plan Review and the apply result say the object is kept and suggest removing the block later. Each module card on the Modules page has **Stop managing…** too, which writes `from = module.name` for the whole module call.
+
 ## 1.1.0 — 2026-12-03
 
 Added:

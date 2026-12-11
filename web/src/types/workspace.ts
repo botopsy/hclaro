@@ -48,6 +48,7 @@ export type Workspace = {
       supportsGeneratedConfig: boolean;
       canImport: boolean;
       importReason?: string;
+      supportsRemovedBlocks: boolean;
     };
   };
   context?: ContextInfo;

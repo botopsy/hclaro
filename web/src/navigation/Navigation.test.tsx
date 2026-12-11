@@ -30,7 +30,7 @@ function snapshot(ws: string, hub: boolean): Workspace {
     status: 'ready',
     capturedAt: '2026-11-05T12:00:00Z',
     ...(hub ? { context: { id: ctxId(ws), projectId: hubId, alias: 'network', rootPath: '/infra/network', engine: 'terraform', workspace: ws, dataDir: '.terraform', createdAt: '2026-11-05T12:00:00Z' } } : {}),
-    info: { project: hub ? 'network' : 'launch-stack', engine: 'terraform', version: '1.9.8', workspace: ws, backend: 'local', executionMode: 'local-cli', initialized: true, providerLock: true, warnings: [], capabilities: { canReadState: true, canPlan: !hub, canApplySavedPlan: !hub, supportsImportBlocks: true, supportsGeneratedConfig: true, canImport: !hub } },
+    info: { project: hub ? 'network' : 'launch-stack', engine: 'terraform', version: '1.9.8', workspace: ws, backend: 'local', executionMode: 'local-cli', initialized: true, providerLock: true, warnings: [], capabilities: { canReadState: true, canPlan: !hub, canApplySavedPlan: !hub, supportsImportBlocks: true, supportsGeneratedConfig: true, supportsRemovedBlocks: true, canImport: !hub } },
     managed: 1, data: 0, modules: [{ address: '', parent: '', count: 1 }], providers: { [resource.provider]: 1 }, types: { aws_s3_bucket: 1 }
   };
 }
@@ -53,7 +53,7 @@ function stub() {
     if (path === 'workspace') return Response.json(snapshot('demo', false));
     if (path === 'resources') return Response.json({ resources: [resource], total: 1 });
     if (path === 'operations') return Response.json({ operations: [] });
-    if (path === 'imports/options') return Response.json({ canImport: true, canApply: true, supportsImportBlocks: true, supportsGeneratedConfig: true, engine: 'terraform', version: '1.9.8', workspace: 'demo', backend: 'local', varFiles: [] });
+    if (path === 'imports/options') return Response.json({ canImport: true, canApply: true, supportsImportBlocks: true, supportsGeneratedConfig: true, supportsRemovedBlocks: true, engine: 'terraform', version: '1.9.8', workspace: 'demo', backend: 'local', varFiles: [] });
     if (path === 'plans/options') return Response.json({ canPlan: true, canApply: true, engine: 'terraform', version: '1.9.8', workspace: 'demo', backend: 'local', varFiles: [] });
     if (path === 'plans') return Response.json({ plans: [] });
     if (path === 'discovery/options') return Response.json(discovery);

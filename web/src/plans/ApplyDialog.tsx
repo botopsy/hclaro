@@ -55,7 +55,7 @@ function CheckRow({ check, children }: { check: PreflightCheck; children?: React
 function ResourceList({ label, items }: { label: string; items: PreflightResource[] }) {
   return <ul className="preflight-resources" aria-label={label}>{items.map((r, i) => {
     const { label: action, icon: Icon, tone } = meta(r.action);
-    return <li key={`${r.address}-${i}`}><span className={`action-chip tone-${tone}`}><Icon size={12} aria-hidden="true" />{action}</span><code>{r.address}</code>{r.deposed && <span className="muted">deposed</span>}{r.action === 'forget' && <span className="muted">removed from state only</span>}{r.requested && <span className="requested-tag">requested</span>}</li>;
+    return <li key={`${r.address}-${i}`}><span className={`action-chip tone-${tone}`}><Icon size={12} aria-hidden="true" />{action}</span><code>{r.address}</code>{r.deposed && <span className="muted">deposed</span>}{r.action === 'forget' && <span className="muted">removed from state; the object is kept</span>}{r.requested && <span className="requested-tag">requested</span>}</li>;
   })}</ul>;
 }
 
