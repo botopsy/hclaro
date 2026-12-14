@@ -39,7 +39,7 @@ const workspace: Workspace = {
       canPlan: false,
       canApplySavedPlan: false,
       supportsImportBlocks: true,
-      supportsGeneratedConfig: true,
+      supportsGeneratedConfig: true, supportsRemovedBlocks: true,
       canImport: false
     },
     warnings: []
@@ -282,6 +282,27 @@ describe('Resource explorer', () => {
     expect(dialog).not.toHaveTextContent(data.address);
     // The footer and its safety line are gone (redesign §2.2).
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+  });
+  it('offers Stop managing only where the engine knows removed blocks', async () => {
+    const serveWith = (supportsRemovedBlocks: boolean) => vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('workspace')) return Response.json({ ...workspace, info: { ...workspace.info, capabilities: { canReadState: true, canPlan: true, canApplySavedPlan: true, supportsRemovedBlocks } } });
+      if (url.endsWith('operations')) return Response.json({ operations: [] });
+      if (url.endsWith('removals/preview')) return Response.json({ dir: '.', file: 'hclaro_removed_1.tf', content: 'removed {}\n', sha256: 'a'.repeat(64), targets: [{ from: resource.address, instances: 1, selected: 1 }], needsAck: false, issues: [], blocked: false });
+      return Response.json({ resources: [resource], total: 1 });
+    }));
+    serveWith(false);
+    const old = app();
+    const user = userEvent.setup();
+    await user.click(await screen.findByLabelText(`Select ${resource.address}`));
+    const button = within(screen.getByRole('region', { name: 'Selection' })).getByRole('button', { name: /Stop managing/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', 'Needs Terraform 1.7 or OpenTofu 1.7 or later.');
+    old.unmount();
+    serveWith(true);
+    app();
+    await user.click(await screen.findByLabelText(`Select ${resource.address}`));
+    await user.click(within(screen.getByRole('region', { name: 'Selection' })).getByRole('button', { name: /Stop managing/ }));
+    expect(await screen.findByRole('dialog', { name: 'Stop managing' })).toHaveTextContent(resource.address);
   });
   it('shows the hollow-cursor brand once, with one accessible name', async () => {
     app();

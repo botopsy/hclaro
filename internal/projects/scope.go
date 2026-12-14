@@ -306,6 +306,24 @@ func (s *Scope) WriteMoved(ctx context.Context, req imports.MovedRequest, previe
 	return s.manager.WriteMoved(req, previewSHA256)
 }
 
+// PreviewRemoved checks a removed-block request against this workspace's root and state. It
+// writes nothing and runs no engine command; the scope is revalidated first.
+func (s *Scope) PreviewRemoved(ctx context.Context, req imports.RemovedRequest) (imports.RemovedPreview, error) {
+	if err := s.checked(ctx); err != nil {
+		return imports.RemovedPreview{}, err
+	}
+	return s.manager.PreviewRemoved(req), nil
+}
+
+// WriteRemoved writes the reviewed removed-block file into this scope's root only and plans
+// nothing. The scope is revalidated now and again with the root claim held.
+func (s *Scope) WriteRemoved(ctx context.Context, req imports.RemovedRequest, previewSHA256 string) (operations.RemovedWritten, error) {
+	if err := s.checked(ctx); err != nil {
+		return operations.RemovedWritten{}, err
+	}
+	return s.manager.WriteRemoved(req, previewSHA256)
+}
+
 // reviewedContext refuses a request whose profile fingerprint is not the scope's own.
 func (s *Scope) reviewedContext(reviewed, again string) error {
 	if reviewed != s.id.profileFingerprint {

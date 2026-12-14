@@ -168,6 +168,19 @@ export type MoveSuggestion = {
   confidence: 'high' | 'medium';
   reasons: string[];
 };
+// What Stop managing would write (M36-02): one block per resource or module, with the number of
+// state instances it forgets.
+export type RemovedPreview = {
+  scope?: ScopeView;
+  dir: string;
+  file: string;
+  content: string;
+  sha256: string;
+  targets: { from: string; instances: number; selected: number }[];
+  needsAck: boolean;
+  issues: { code: string; severity: 'error' | 'warning'; message: string }[];
+  blocked: boolean;
+};
 export type MovedPreview = {
   scope?: ScopeView;
   dir: string;

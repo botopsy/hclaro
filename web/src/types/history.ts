@@ -1,6 +1,6 @@
 // Operation history (M13): redacted metadata kept on this machine. A historical plan can
 // never be applied; it has no plan file.
-export type HistoryKind = 'plan' | 'replace' | 'import' | 'apply' | 'drift' | 'graph' | 'init' | 'workspace' | 'tool' | 'branch' | 'discard' | 'assist' | 'assist-change' | 'moved-block-written' | 'unknown';
+export type HistoryKind = 'plan' | 'replace' | 'import' | 'apply' | 'drift' | 'graph' | 'init' | 'workspace' | 'tool' | 'branch' | 'discard' | 'assist' | 'assist-change' | 'moved-block-written' | 'removed-block-written' | 'unknown';
 export type HistoryStatus = 'running' | 'succeeded' | 'failed' | 'cancelled' | 'unknown';
 type HistoryPlan = {
   planId: string;
@@ -38,6 +38,7 @@ export type HistoryEntry = {
   diagnostic?: { code: string; message: string };
   plan?: HistoryPlan;
   moved?: { dir: string; file: string; sha256: string; pairs: { from: string; to: string }[] };
+  removed?: { dir: string; file: string; sha256: string; addresses: string[] };
   assist?: { provider: string; contextKind: string; packageSha256: string; prompt?: string; conversation?: string; path?: string; baseSha256?: string; newSha256?: string };
   outcome: {
     result: string;

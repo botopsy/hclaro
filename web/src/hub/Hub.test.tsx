@@ -52,7 +52,7 @@ function snapshot(ws: string): Workspace {
     context: { id: ctx[ws], projectId: network, alias: 'network', rootPath: '/infra/network', engine: 'terraform', workspace: ws, dataDir: '.terraform', createdAt: '2026-11-05T12:00:00Z' },
     info: {
       project: 'network', engine: 'terraform', version: '1.9.8', workspace: ws, backend: 'local', executionMode: 'local-cli', initialized: true, providerLock: false, warnings: [],
-      capabilities: { canReadState: true, canPlan: false, planReason: 'Hub workspaces are read-only.', canApplySavedPlan: false, supportsImportBlocks: true, supportsGeneratedConfig: true, canImport: false }
+      capabilities: { canReadState: true, canPlan: false, planReason: 'Hub workspaces are read-only.', canApplySavedPlan: false, supportsImportBlocks: true, supportsGeneratedConfig: true, supportsRemovedBlocks: true, canImport: false }
     },
     managed: 1, data: 0, modules: [{ address: '', parent: '', count: 1 }], providers: { 'registry.terraform.io/hashicorp/aws': 1 }, types: { aws_s3_bucket: 1 }
   };

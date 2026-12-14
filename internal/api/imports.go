@@ -97,6 +97,57 @@ func importExecRoutes(mux *http.ServeMux, prefix string, hub *projects.Hub, svc 
 			errorJSON(w, 500, "moved_not_written")
 		}
 	})
+	handle("POST /removals/preview", func(w http.ResponseWriter, r *http.Request) {
+		var body imports.RemovedRequest
+		if !decodeBody(w, r, &body) {
+			return
+		}
+		src, ok := source(w, r, true)
+		if !ok {
+			return
+		}
+		ctx, cancel := withDeadline(w, r, inspectTimeout)
+		defer cancel()
+		preview, err := src.PreviewRemoved(ctx, body)
+		if err != nil {
+			scopeError(w, r, hub, err)
+			return
+		}
+		writeJSON(w, 200, removedPreviewResponse{preview, src.View()})
+	})
+	// Writing the removed blocks plans nothing; the user starts the plan from the run dialog.
+	handle("POST /removals", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			imports.RemovedRequest
+			PreviewSHA256    string `json:"previewSha256"`
+			AcknowledgeWrite *bool  `json:"acknowledgeWrite"`
+		}
+		if !decodeBody(w, r, &body) {
+			return
+		}
+		if body.AcknowledgeWrite == nil || !*body.AcknowledgeWrite {
+			reasonJSON(w, 400, "acknowledgement_required", "Writing the removed blocks adds a new file to this project. Confirm it first.")
+			return
+		}
+		if len(body.PreviewSHA256) > 128 {
+			errorJSON(w, 400, "invalid_request")
+			return
+		}
+		src, ok := source(w, r, true)
+		if !ok {
+			return
+		}
+		ctx, cancel := withDeadline(w, r, inspectTimeout)
+		defer cancel()
+		written, err := src.WriteRemoved(ctx, body.RemovedRequest, body.PreviewSHA256)
+		switch {
+		case err == nil:
+			writeJSON(w, 201, removedWrittenResponse{written, src.View()})
+		case mapOpError(w, r, hub, src.Holder(), err):
+		default:
+			errorJSON(w, 500, "removed_not_written")
+		}
+	})
 	handle("POST /imports", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			imports.Request
@@ -186,6 +237,16 @@ type movedPreviewResponse struct {
 
 type movedWrittenResponse struct {
 	operations.MovedWritten
+	Scope *projects.ScopeView `json:"scope,omitempty"`
+}
+
+type removedPreviewResponse struct {
+	imports.RemovedPreview
+	Scope *projects.ScopeView `json:"scope,omitempty"`
+}
+
+type removedWrittenResponse struct {
+	operations.RemovedWritten
 	Scope *projects.ScopeView `json:"scope,omitempty"`
 }
 

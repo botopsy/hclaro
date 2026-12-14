@@ -57,6 +57,7 @@ var wireTypes = map[string]any{
 	"ImportIssue":              imports.Issue{},
 	"ImportPreview":            importPreviewResponse{},
 	"MovedPreview":             movedPreviewResponse{},
+	"RemovedPreview":           removedPreviewResponse{},
 	"Inspection":               projects.Inspection{},
 	"Project":                  projects.Summary{},
 	"WorkspaceSupport":         projects.WorkspaceSupport{},

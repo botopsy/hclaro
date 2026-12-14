@@ -58,7 +58,9 @@ func TestSupports(t *testing.T) {
 		{"terraform", "1.5.0", RefreshOnly, true}, {"terraform", "1.17.2", RefreshOnly, true}, {"tofu", "1.6.0", RefreshOnly, true}, {"tofu", "1.13.0", RefreshOnly, true},
 		{"terraform", "1.4.6", RefreshOnly, false}, {"tofu", "1.5.0", RefreshOnly, false}, {"terraform", "1.9.0-beta1", RefreshOnly, false}, {"terraform", "", RefreshOnly, false},
 		{"terraform", "1.9.0", InitJSON, true}, {"terraform", "1.17.2", InitJSON, true}, {"terraform", "1.8.5", InitJSON, false}, {"tofu", "1.10.0", InitJSON, false},
-		{"terraform", "1.99.0", InitJSON, false}, {"terraform", "2.0.0", InitJSON, false},
+		{"terraform", "1.99.0", InitJSON, false},
+		{"terraform", "1.6.6", RemovedBlocks, false}, {"terraform", "1.7.0", RemovedBlocks, true}, {"terraform", "1.17.2", RemovedBlocks, true},
+		{"tofu", "1.6.3", RemovedBlocks, false}, {"tofu", "1.7.0", RemovedBlocks, true}, {"tofu", "1.13.9", RemovedBlocks, true}, {"tofu", "1.14.0", RemovedBlocks, false}, {"terraform", "2.0.0", InitJSON, false},
 	} {
 		if got := Supports(c.name, c.version, c.feature); got != c.want {
 			t.Errorf("%s %s feature %d: %v", c.name, c.version, c.feature, got)

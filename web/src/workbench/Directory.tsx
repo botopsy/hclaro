@@ -17,12 +17,14 @@ export function moduleCards(modules: Module[]) {
   });
 }
 
-export function ModulesGrid({ modules, open }: { modules: Module[]; open: (address: string) => void }) {
+// stop adds Stop managing… to every module call card (not the root); blocked is the disabled reason.
+export function ModulesGrid({ modules, open, stop }: { modules: Module[]; open: (address: string) => void; stop?: { blocked?: string; onStop: (address: string) => void } }) {
   return <div className="card-grid module-grid">{moduleCards(modules).map(({ module: m, children, total }) => <article className="directory-card" key={m.address} aria-label={moduleName(m.address)}>
     <header><span className="tile-icon" aria-hidden="true"><FolderTree size={16} /></span><div><h2>{moduleName(m.address)}</h2><span className="mono">{m.address || 'root'}</span></div></header>
     <p className="directory-count"><strong>{total.toLocaleString()}</strong> {total === 1 ? 'resource' : 'resources'}</p>
     {children.length > 0 && <section className="directory-children" aria-label="Child modules"><h3>Child modules</h3><ul>{children.map(c => <li key={c.address} className="mono"><span>{moduleName(c.address.slice(m.address.length + 1))}</span><span>{c.count}</span></li>)}</ul></section>}
-    <button type="button" className="link-button" onClick={() => open(m.address)}>View resources →</button>
+    <div className="card-actions"><button type="button" className="link-button" onClick={() => open(m.address)}>View resources →</button>
+     {stop && m.address && <button type="button" className="link-button" disabled={!!stop.blocked} title={stop.blocked ?? `Stop managing every resource in ${m.address} with a removed block. The objects are kept.`} aria-label={`Stop managing ${m.address}`} onClick={() => stop.onStop(m.address)}>Stop managing…</button>}</div>
   </article>)}</div>;
 }
 
