@@ -22,6 +22,7 @@ import (
 	"hclaro/internal/cost"
 	"hclaro/internal/discovery"
 	"hclaro/internal/engine"
+	"hclaro/internal/extplan"
 	"hclaro/internal/gcpcli"
 	"hclaro/internal/gitctx"
 	"hclaro/internal/history"
@@ -32,6 +33,7 @@ import (
 	"hclaro/internal/provcheck"
 	"hclaro/internal/scanners"
 	"hclaro/internal/security"
+	"hclaro/internal/state"
 	"hclaro/internal/ui"
 	"hclaro/internal/update"
 	"hclaro/internal/workspace"
@@ -43,6 +45,9 @@ type Options struct {
 	NoBrowser, Version bool
 	// Hub opens the Workspace Hub. PathSet records an explicit --path.
 	Hub, PathSet bool
+	// ReviewPlan opens a plan JSON made elsewhere for read-only review (M36-03). It needs no
+	// project or engine and cannot be combined with --hub or --path.
+	ReviewPlan string
 	// ExportHistory writes the redacted operation history to a new file and exits.
 	ExportHistory string
 	// StrictLocal refuses features that send data to a third-party service; today that is
@@ -90,6 +95,7 @@ func Parse(args []string, output io.Writer) (Options, error) {
 	flags.StringVar(&o.TFLintPath, "tflint-path", "", "tflint executable for the Tools page (default: tflint on PATH)")
 	flags.StringVar(&o.TrivyPath, "trivy-path", "", "Trivy executable for the Tools page (default: trivy on PATH)")
 	flags.StringVar(&o.CheckovPath, "checkov-path", "", "Checkov executable for the Tools page (default: checkov on PATH)")
+	flags.StringVar(&o.ReviewPlan, "review-plan", "", "Open the output of `show -json <planfile>` made elsewhere for read-only review; no project or engine is needed and nothing can be applied")
 	flags.StringVar(&o.ExportHistory, "export-history", "", "Write the redacted operation history to a new .json or .md `file` and exit")
 	flags.BoolVar(&o.NoUpdateCheck, "no-update-check", false, "Do not look up whether a newer Hclaro release exists (one request to api.github.com, no user data); also HCLARO_NO_UPDATE_CHECK=1")
 	noHubExecution := flags.Bool("no-hub-execution", false, "Keep Hub workspaces read-only: no plans, applies or imports outside the launch project")
@@ -113,11 +119,23 @@ func Parse(args []string, output io.Writer) (Options, error) {
 	}
 	o.HubExecution = !*noHubExecution
 	o.NoUpdateCheck = o.NoUpdateCheck || os.Getenv("HCLARO_NO_UPDATE_CHECK") == "1"
+	explicitHub := false
 	flags.Visit(func(f *flag.Flag) {
 		if f.Name == "path" {
 			o.PathSet = true
 		}
+		explicitHub = explicitHub || f.Name == "hub"
 	})
+	if o.ReviewPlan != "" {
+		if explicitHub || o.PathSet {
+			return o, errors.New("--review-plan cannot be combined with --hub or --path")
+		}
+		if o.ExportHistory != "" {
+			return o, errors.New("--review-plan cannot be combined with --export-history")
+		}
+		// A reviewed plan is not tied to a project; the current directory is not read.
+		o.Hub = true
+	}
 	for name, p := range map[string]*string{"claude-path": &o.ClaudePath, "codex-path": &o.CodexPath, "tflint-path": &o.TFLintPath, "trivy-path": &o.TrivyPath, "checkov-path": &o.CheckovPath} {
 		if *p != "" {
 			abs, err := filepath.Abs(*p)
@@ -142,6 +160,29 @@ func Parse(args []string, output io.Writer) (Options, error) {
 		}
 	}
 	return o, nil
+}
+
+// openReviewPlan reads the file named by --review-plan into the in-memory store. The file is
+// read once, never copied, and refused when it is not a regular file or is over the limit.
+func openReviewPlan(store *extplan.Store, path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("--review-plan: %w", errors.Unwrap(err))
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		return "", errors.New("--review-plan: not a regular file")
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, state.MaxBytes+1))
+	if err != nil {
+		return "", errors.New("--review-plan: the file could not be read")
+	}
+	rec, err := store.Add(filepath.Base(path), raw)
+	if err != nil {
+		return "", fmt.Errorf("--review-plan: %w", err)
+	}
+	return rec.ID, nil
 }
 
 // ExportHistory writes the redacted history in the configuration directory to path. It
@@ -214,6 +255,15 @@ func Run(ctx context.Context, o Options, output io.Writer, version string) error
 	// The aws-vault marker is Hclaro's own and is set only for children of an execution
 	// profile that selects aws-vault; an inherited one must never select a vault profile.
 	_ = os.Unsetenv(awsvault.Marker)
+	external := extplan.New()
+	reviewID := ""
+	if o.ReviewPlan != "" {
+		id, err := openReviewPlan(external, o.ReviewPlan)
+		if err != nil {
+			return err
+		}
+		reviewID = id
+	}
 	// Without --hub, the current directory (or --path) is the launch project, as before.
 	// Outside a project, an implicit current directory falls back to the Hub; an explicit
 	// --path that is not a project still fails.
@@ -316,7 +366,8 @@ func Run(ctx context.Context, o Options, output io.Writer, version string) error
 	// (the Hub's Locks, kept by Use).
 	hub.Use(sessionDeps(output, operationHistory, hub.Auth.Epoch))
 	services := &api.Services{
-		History: operationHistory,
+		History:  operationHistory,
+		External: external,
 		// AWS discovery (M16): allowlisted read-only AWS CLI calls, only on explicit request.
 		Discovery: newDiscovery(),
 		// Cost estimation (M17): off until the user opts in after the disclosure; never in
@@ -407,6 +458,9 @@ func Run(ctx context.Context, o Options, output io.Writer, version string) error
 	reading := "Reading recorded state; the CLI may contact the configured backend."
 	if root == "" || o.Hub {
 		page = "/projects"
+	}
+	if reviewID != "" {
+		page = "/plans/external/" + reviewID
 	}
 	url := "http://" + host + page + "#session=" + token
 	if root == "" {

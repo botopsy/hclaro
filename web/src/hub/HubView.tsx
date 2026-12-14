@@ -5,6 +5,7 @@ import { ApiError, openInNewTab, send } from '../api';
 import type { FolderListing, GitContext, Project, WorkspaceAction } from '../types';
 import { Button } from '../components/ui/button';
 import { useModal } from '../components/useModal';
+import { OpenPlanFile } from '../plans/ExternalPlan';
 import { contextPath, navigate, productionLike, projectPath } from '../router';
 import { globalPages } from '../navigation/config';
 import { ProductionBadge } from '../components/ProductionBadge';
@@ -95,6 +96,7 @@ export function HubView({ notify }: { notify: (text: string) => void }) {
   }
   const header = <PageHeader title="Projects" count={data ? projects.length : undefined}>{projects.length > 0 && <>
     <div className="search-field"><Search size={15} aria-hidden="true" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search projects, paths, workspaces…" aria-label="Search projects" />{search && <button className="clear-search" aria-label="Clear search" onClick={() => setSearch('')}><X size={13} /></button>}</div>
+    <OpenPlanFile onOpened={p => navigate(`/plans/external/${p.id}`)} />
     <Button onClick={() => setDialog({ kind: 'add' })} disabled={!writable} title={readOnly}><Plus size={15} />Add project</Button>
    </>}</PageHeader>;
   if (list.isPending) return <div className="hub">{header}<div className="empty-state" role="status"><LoaderCircle className="spin" /><p>Loading your projects…</p></div></div>;
@@ -128,7 +130,7 @@ export function HubView({ notify }: { notify: (text: string) => void }) {
    {env.dataDirShared && <div className="hub-banner hub-banner-warn" role="alert"><AlertTriangle size={15} /><span><strong>TF_DATA_DIR is an absolute path.</strong> Every project would share one data directory, so Hub workspaces cannot be read. Restart Hclaro without it, or with a relative path.</span></div>}
    {env.workspaceInherited && <div className="hub-banner" role="status"><Layers3 size={15} /><span>Hclaro was started with <code>TF_WORKSPACE</code>{env.inheritedWorkspace ? <> set to <code>{env.inheritedWorkspace}</code></> : ''}. Hub workspaces replace it for each command they run; the project opened from the terminal still uses it.</span></div>}
    {data.launchRoot && !launchRegistered && <section className="hub-launch" aria-label="Project opened from the terminal"><span>Opened from the terminal: <span className="mono">{data.launchRoot}</span>. Save it to find it here again later.</span><Button variant="outline" size="small" onClick={() => navigate('/')}>Open<ArrowRight size={13} /></Button><Button variant="outline" size="small" disabled={!writable} title={readOnly} onClick={() => setDialog({ kind: 'add', path: data.launchRoot })}><FolderPlus size={13} />Save to Hub</Button></section>}
-   {projects.length === 0 ? <EmptyState icon={<Folder size={28} />} title="No projects yet" action={<Button onClick={() => setDialog({ kind: 'add' })} disabled={!writable} title={readOnly}><Plus size={15} />Add project</Button>}>Add a Terraform or OpenTofu root folder to start. Hclaro saves only its path and name.</EmptyState>
+   {projects.length === 0 ? <EmptyState icon={<Folder size={28} />} title="No projects yet" action={<><Button onClick={() => setDialog({ kind: 'add' })} disabled={!writable} title={readOnly}><Plus size={15} />Add project</Button><OpenPlanFile onOpened={p => navigate(`/plans/external/${p.id}`)} /></>}>Add a Terraform or OpenTofu root folder to start. Hclaro saves only its path and name.</EmptyState>
     : ordered.length === 0 ? <EmptyState icon={<Search size={28} />} title="No matching projects" action={<Button variant="outline" onClick={() => setSearch('')}>Clear search</Button>}>Workspaces are searchable once a project's workspaces have been listed in this session.</EmptyState>
     : <div className="projects-table" onKeyDown={arrowKeys}><DataTable label="Projects" columns={columns} rows={ordered} rowKey={p => p.id} rowLabel={p => p.alias} active={details} /></div>}
    <Disclosure summary="How this works"><p>Listing projects reads only Hclaro's registry. Listing a project's workspaces runs <code>workspace list</code> with the CLI and opening a workspace reads its recorded state; either may contact the backend. Init and workspace changes (create, set CLI default, delete) run only after you review and confirm them. Opening a workspace never selects it, and Hclaro never refreshes state. Removing a project only forgets it here.</p></Disclosure>

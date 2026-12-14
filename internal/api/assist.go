@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hclaro/internal/extplan"
 	"net/http"
 	"regexp"
 	"sort"
@@ -49,11 +50,14 @@ type assistSource struct {
 	snap    workspace.Snapshot
 	current func() bool // the snapshot the package was built from is still the current one
 	plan    func(string) (*operations.Plan, bool)
-	changed func(*operations.Plan) bool
-	scan    func(string) (operations.DriftScanView, bool)
-	detail  func(string, string) (drift.Detail, error)
-	preview func(context.Context, imports.Request) (imports.Preview, error)
-	fail    func(http.ResponseWriter, error)
+	// external finds a plan made elsewhere (M36-03). It is read-only review material: there
+	// is no project context to compare it with, so it never goes stale except by expiring.
+	external func(string) (*extplan.Record, bool)
+	changed  func(*operations.Plan) bool
+	scan     func(string) (operations.DriftScanView, bool)
+	detail   func(string, string) (drift.Detail, error)
+	preview  func(context.Context, imports.Request) (imports.Preview, error)
+	fail     func(http.ResponseWriter, error)
 	// git lists the configuration files Git does not ignore (AI-01.09).
 	git *gitctx.Service
 	// bound reports whether the user is still in the project and workspace this source
@@ -189,14 +193,15 @@ func assistRoutes(mux *http.ServeMux, deps *Services, store *workspace.Store, ma
 		}
 		snap := store.Get()
 		return assistSource{
-			key:     "launch",
-			scope:   assist.Scope{Project: snap.Info.Project, Workspace: snap.Info.Workspace, Engine: snap.Info.Engine, EngineVersion: snap.Info.Version, Providers: providerNames(snap), Root: manager.Root()},
-			snap:    snap,
-			current: func() bool { return store.Get().CapturedAt == snap.CapturedAt },
-			plan:    manager.Plan,
-			changed: func(p *operations.Plan) bool { c, _ := manager.ContextStatus(p); return c },
-			scan:    manager.DriftScan,
-			detail:  manager.DriftDetail,
+			external: externalLookup(deps),
+			key:      "launch",
+			scope:    assist.Scope{Project: snap.Info.Project, Workspace: snap.Info.Workspace, Engine: snap.Info.Engine, EngineVersion: snap.Info.Version, Providers: providerNames(snap), Root: manager.Root()},
+			snap:     snap,
+			current:  func() bool { return store.Get().CapturedAt == snap.CapturedAt },
+			plan:     manager.Plan,
+			changed:  func(p *operations.Plan) bool { c, _ := manager.ContextStatus(p); return c },
+			scan:     manager.DriftScan,
+			detail:   manager.DriftDetail,
 			preview: func(_ context.Context, req imports.Request) (imports.Preview, error) {
 				return manager.PreviewImport(req), nil
 			},
@@ -233,9 +238,10 @@ func assistRoutes(mux *http.ServeMux, deps *Services, store *workspace.Store, ma
 		}
 		cid, snap := r.PathValue("cid"), c.Snapshot()
 		src := assistSource{
-			key:   cid,
-			scope: assist.Scope{Project: c.Alias, Workspace: c.Workspace, Engine: c.Engine, EngineVersion: snap.Info.Version, Providers: providerNames(snap), Root: c.RootPath},
-			snap:  snap,
+			external: externalLookup(deps),
+			key:      cid,
+			scope:    assist.Scope{Project: c.Alias, Workspace: c.Workspace, Engine: c.Engine, EngineVersion: snap.Info.Version, Providers: providerNames(snap), Root: c.RootPath},
+			snap:     snap,
 			current: func() bool {
 				now, _, err := hub.Context(cid)
 				return err == nil && now.Snapshot().CapturedAt == snap.CapturedAt
@@ -765,16 +771,27 @@ func buildPackage(w http.ResponseWriter, r *http.Request, sess *assist.Session, 
 		if src.plan != nil && ids.Valid(body.PlanID) {
 			pl, found = src.plan(body.PlanID)
 		}
-		if !found {
+		var ext *extplan.Record
+		if !found && src.external != nil && ids.Valid(body.PlanID) {
+			ext, _ = src.external(body.PlanID)
+		}
+		switch {
+		case ext != nil:
+			// The package describes the file, not the open workspace.
+			src.scope = assist.Scope{Project: "external plan", EngineVersion: ext.Version}
+			p, err = assist.Plan(src.scope, ext.Review)
+			id := ext.ID
+			fresh = func() bool { _, ok := src.external(id); return ok }
+		case !found:
 			errorJSON(w, 404, "plan_not_found")
 			return
-		}
-		if src.changed(pl) {
+		case src.changed(pl):
 			reasonJSON(w, 409, "context_changed", "The project context changed since this plan was made. Run a new plan, then ask again.")
 			return
+		default:
+			p, err = assist.Plan(src.scope, pl.Review)
+			fresh = func() bool { return src.current() && !src.changed(pl) }
 		}
-		p, err = assist.Plan(src.scope, pl.Review)
-		fresh = func() bool { return src.current() && !src.changed(pl) }
 	case assist.KindDrift:
 		var scan operations.DriftScanView
 		found := false
@@ -935,4 +952,12 @@ type assistExport struct {
 	Filename string `json:"filename"`
 	Prompt   string `json:"prompt,omitempty"`
 	Review   string `json:"review,omitempty"`
+}
+
+// externalLookup is the plans-made-elsewhere lookup of the session, nil when it is off.
+func externalLookup(deps *Services) func(string) (*extplan.Record, bool) {
+	if deps == nil || deps.External == nil {
+		return nil
+	}
+	return deps.External.Get
 }

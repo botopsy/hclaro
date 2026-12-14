@@ -81,7 +81,7 @@ const messages: Record<string, string> = {
   node_not_found: 'This node is not in the dependency graph.',
   operation_not_found: 'This operation is no longer kept.',
   package_failed: 'The context package could not be built. Nothing was shared.',
-  plan_not_found: 'This plan is no longer kept. Run a new plan.',
+  plan_not_found: 'This plan is no longer kept. Run a new plan, or open the file again.',
   plan_not_started: 'The plan could not be started.',
   resource_not_found: 'This resource is no longer in the state snapshot. Read the workspace again.',
   route_not_found: 'This feature is not available in this session.',
@@ -131,7 +131,7 @@ async function request<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: str
     headers['Content-Type'] = 'application/json';
     headers['X-Hclaro-CSRF'] = csrf;
   }
-  const response = await fetch(`/api/v1/${path}`, { method, headers, body: method === 'GET' ? undefined : JSON.stringify(body), cache: 'no-store' });
+  const response = await fetch(`/api/v1/${path}`, { method, headers, body: method === 'GET' ? undefined : body instanceof Blob ? body : JSON.stringify(body), cache: 'no-store' });
   if (response.ok) return response.json() as Promise<T>;
   const error = await failure(response);
   if (error.code === 'csrf_invalid' && !retried) {
@@ -145,6 +145,10 @@ export function api<T>(path: string): Promise<T> {
 }
 export function send<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body: unknown): Promise<T> {
   return request<T>(method, path, body);
+}
+// upload posts a chosen file as the raw JSON request body (a plan made elsewhere, M36-03).
+export function upload<T>(path: string, file: Blob): Promise<T> {
+  return request<T>('POST', path, file);
 }
 // A new browser tab has its own sessionStorage, so the session travels in the URL fragment,
 // which is never sent to the server and is removed from history on arrival.

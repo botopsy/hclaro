@@ -18,6 +18,30 @@ The review shows:
 
 Planning is available only for local execution (remote/cloud backends are refused) and one operation runs at a time. **Operations** lists the session's plans and applies with status, duration, exit code and their logs; this list is in memory only (the last 100 operations, logs of the last 10). Redacted metadata of every operation is also kept in [Operation history](history-and-git.md#operation-history).
 
+## Review a plan made elsewhere
+
+Plans made in CI or on a remote backend (including HCP Terraform) can be read in the same review page, read-only. Hclaro never runs them and can never apply them.
+
+1. Produce the JSON where the plan was made. In CI, after the plan step that saved `tfplan`:
+
+   ```sh
+   terraform show -json tfplan > plan.json      # or: tofu show -json tfplan > plan.json
+   ```
+
+   Keep `plan.json` as a build artifact. It is the output of `show -json`, not the binary `tfplan` file, and not `plan -json` (the progress stream) or state.
+2. Open it:
+   - In a workspace: **Plans › Open plan file…**. On **Projects**, **Open plan file…** works with no project at all. You can also drop the file on the button.
+   - From the terminal: `hclaro --review-plan plan.json`. No project in the current folder and no Terraform or OpenTofu on `PATH` are needed. It cannot be combined with `--hub` or `--path`.
+
+What you get: the same counts, filters, attribute diffs and outputs as a local plan, with a fixed banner "External plan · read-only. Made with … Hclaro did not run this plan and cannot apply it." Review and apply, Cost estimate, Run plan, Replace, Import, moved-block writes and the link to Drift are not offered. **Export Markdown** and **Export JSON** download the redacted review. Inside a workspace, **Review with AI** works with the same preview and consent as a local plan, and a note says how many of the plan's existing objects were found in that workspace's state (addresses only; it links the two in no other way). Without a workspace (Projects, `--review-plan`) there is no AI review and no comparison.
+
+Limits and safety:
+
+- Format 1.x from Terraform 1.5–1.17 or OpenTofu 1.6–1.13, up to 64 MiB. State documents, other JSON, unknown format versions and other engine versions are refused with the reason. The plan document does not say whether Terraform or OpenTofu made it, so the banner says "Terraform or OpenTofu" unless only one can have.
+- The plan can contain secrets in plaintext. Hclaro redacts it on the server like a local plan, keeps only that redacted review in memory (the uploaded bytes are dropped after parsing, and nothing is written to the configuration or temp folder), and forgets it after one hour, when you press **Close plan**, or when Hclaro stops. Up to five external plans are kept; the oldest is replaced.
+- It does not appear in History: nothing ran.
+- Saved binary plan files (`terraform plan -out`) are not accepted here.
+
 ## Possible renames
 
 Renaming a resource, adding `count` or `for_each`, or moving it into a module makes the engine delete the old object and create a new one. When a plan has a delete and a create of the same type and provider that look like one object, Plan Review says so. Hclaro compares the top-level attributes of both sides on the server (values never reach the browser): an equal name-like attribute (`name`, `bucket`, `identifier`, `function_name`, …) with at least half of the other attributes equal, or at least 80% of the comparable attributes equal (60% is shown as medium confidence). A pair is offered only when each side is the other's single best match; ties produce no suggestion. At most 50 are shown. Replacements, data sources and imports are never candidates.

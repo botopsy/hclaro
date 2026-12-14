@@ -205,7 +205,11 @@ export type PlanSummary = {
   outputs: number;
   drift: number;
 };
+// A plan made elsewhere and opened for read-only review (M36-03).
+export type ExternalInfo = { name: string; engineLabel: string; version: string; madeAt?: string; openedAt: string; expiresAt: string };
 export type Plan = {
+  // Set only for a plan made elsewhere: it has no workspace, saved plan file or apply.
+  external?: ExternalInfo;
   // Set for a Hub workspace: the scope this response belongs to.
   scope?: ScopeView;
   id: string;

@@ -443,3 +443,10 @@ describe('Sidebar', () => {
     expect(await screen.findByRole('heading', { name: 'Modules' })).toBeInTheDocument();
   });
 });
+
+describe('external plan route', () => {
+  it('parses only a plan ID under /plans/external', () => {
+    expect(parseRoute(`/plans/external/${hubId}`)).toEqual({ kind: 'external', planId: hubId });
+    for (const path of ['/plans/external', '/plans/external/x', `/plans/external/${hubId}/more`, `/plans/${hubId}`]) expect(parseRoute(path).kind).toBe('launch');
+  });
+});

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"hclaro/internal/extplan"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -66,7 +67,7 @@ func newHubServer(t *testing.T) *hubServer {
 	store := workspace.NoProject()
 	manager := operations.New(store, nil, "", operations.Deps{})
 	t.Cleanup(func() { manager.Close(time.Second) })
-	h := Handler(store, manager, hub, nil, fstest.MapFS{"index.html": {Data: []byte("app")}}, host, session, csrf, "test")
+	h := Handler(store, manager, hub, &Services{External: extplan.New()}, fstest.MapFS{"index.html": {Data: []byte("app")}}, host, session, csrf, "test")
 	return &hubServer{t, h, hub, calls, dir}
 }
 

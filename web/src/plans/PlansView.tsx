@@ -8,6 +8,7 @@ import { ApplyDialog } from './ApplyDialog';
 import { launchScope, scopeKey, scopedPath, type PlanScope } from '../lib/scope';
 import { activeOperation, operationsQuery } from '../lib/queries';
 import { PlanReview, sourceLabel, type PlanSource } from './PlanReview';
+import { ExternalPlanReview, OpenPlanFile } from './ExternalPlan';
 import { RunDialog, RunState } from './RunDialog';
 import { useVarFileChoice, VarFileChoice } from '../profiles/VarFileChoice';
 import { clock, engineLabel } from '../lib/format';
@@ -73,6 +74,8 @@ export function PlansView({
   const [startError, setStartError] = useState('');
   // The apply whose plan the user chose to show again after a clean apply.
   const [revealedApply, setRevealedApply] = useState<string>();
+  // A plan made elsewhere (M36-03), shown in place of this workspace's plans until closed.
+  const [externalId, setExternalId] = useState<string>();
   // Availability is decided after the startup read; refetch when the workspace status changes.
   const key = scopeKey(scope);
   const scoped = scope.kind === 'context';
@@ -154,7 +157,12 @@ export function PlansView({
   // A clean apply leaves nothing to review: the plan is applied and its file deleted. Anything uncertain keeps the plan in view.
   const hidePlan = !!applied && isCleanApply(applied) && revealedApply !== applied.id;
   const appliedPlan = applied && plan.data?.id === applied.planId ? plan.data : undefined;
+  if (externalId) return <div className="plans">
+   <div className="plans-toolbar"><Button variant="outline" onClick={() => setExternalId(undefined)}>Back to this workspace's plans</Button></div>
+   <ExternalPlanReview id={externalId} scope={scope} copy={copy} onClosed={() => setExternalId(undefined)} />
+  </div>;
   return <div className="plans">
+   <div className="plans-open-file"><OpenPlanFile onOpened={p => setExternalId(p.id)} /></div>
    {content && <div className="plans-toolbar">
     <Button variant="outline" onClick={runPlan} disabled={!canPlan}><Play size={14} />Run plan</Button>
     {plans.data && plans.data.plans.length > 0 && <label className="history-select"><History size={14} /><span className="sr-only">Plan history</span><select aria-label="Plan history" value={shownId} onChange={e => choosePlan(e.target.value)}>{plans.data.plans.map((p, i) => <option key={p.id} value={p.id}>{i === 0 ? 'Latest · ' : ''}{clock(p.createdAt)} · {p.kind === 'replace' ? `replace ${p.replace.length} · ` : p.kind === 'import' ? 'import · ' : ''}{p.changes} change{p.changes === 1 ? '' : 's'}{p.errored ? ' · errored' : ''}</option>)}</select></label>}
