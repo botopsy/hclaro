@@ -3,6 +3,7 @@
 ## Unreleased
 
 Added:
+- Standalone HTML plan report (M37-08): `report.HTML` renders the same redacted review as one self-contained, responsive HTML file (inline CSS from the design tokens with light and dark themes, `<details>` attribute tables, action badges with symbols). It uses `html/template` auto-escaping, no JavaScript, fonts, images or URLs, the same ordering and caps as Markdown, and a 1 MiB budget that cuts at whole resources with "N more" notes. Not wired to a command yet.
 - Markdown plan report (M37-03): new `internal/report` package renders a redacted plan review as GitHub-flavored Markdown (summary, needs attention, changes grouped by action with collapsed attribute tables, outputs, incomplete and unsupported-action banners). It reads only redacted attribute rows, escapes plan-derived text, and caps rows (300 resources, 25 attributes each, 1,000 attribute rows) with "N more" lines. Not wired to a command yet.
 - `hclaro ci` subcommand skeleton (M37-01): parses `--plan`, `--format`, `--output`, `--path` and `--engine` and returns typed exit codes (0 ok, 1 internal, 2 invalid arguments, 3 invalid or unsupported plan). It does not produce a report yet.
 
