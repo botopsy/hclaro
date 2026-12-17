@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+Added:
+- Markdown plan report (M37-03): new `internal/report` package renders a redacted plan review as GitHub-flavored Markdown (summary, needs attention, changes grouped by action with collapsed attribute tables, outputs, incomplete and unsupported-action banners). It reads only redacted attribute rows, escapes plan-derived text, and caps rows (300 resources, 25 attributes each, 1,000 attribute rows) with "N more" lines. Not wired to a command yet.
+
 ## 1.1.1 — 2026-12-17
 
 Security:
