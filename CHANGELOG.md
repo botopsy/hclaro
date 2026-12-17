@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+Added:
+- `hclaro ci` subcommand skeleton (M37-01): parses `--plan`, `--format`, `--output`, `--path` and `--engine` and returns typed exit codes (0 ok, 1 internal, 2 invalid arguments, 3 invalid or unsupported plan). It does not produce a report yet.
+
 ## 1.1.1 — 2026-12-17
 
 Security:

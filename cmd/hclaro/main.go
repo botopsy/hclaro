@@ -14,6 +14,15 @@ import (
 
 var version = "1.1.1"
 
+// exitCode is the code of a typed cli.ExitError, else def.
+func exitCode(err error, def int) int {
+	var ee *cli.ExitError
+	if errors.As(err, &ee) {
+		return ee.Code
+	}
+	return def
+}
+
 func main() { os.Exit(run()) }
 func run() int {
 	o, err := cli.Parse(os.Args[1:], os.Stdout)
@@ -22,7 +31,14 @@ func run() int {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "hclaro:", err)
-		return 2
+		return exitCode(err, 2)
+	}
+	if o.CI != nil {
+		if err := cli.RunCI(context.Background(), *o.CI, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "hclaro:", err)
+			return exitCode(err, 1)
+		}
+		return 0
 	}
 	if o.Version {
 		fmt.Fprintln(os.Stdout, "hclaro", version)

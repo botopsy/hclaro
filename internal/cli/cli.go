@@ -67,6 +67,8 @@ type Options struct {
 	CodexPath string
 	// TFLintPath, TrivyPath and CheckovPath override the scanner executables (M36-06).
 	TFLintPath, TrivyPath, CheckovPath string
+	// CI is set for `hclaro ci` (M37-01); the other fields are then unused.
+	CI *CIOptions
 }
 
 // hiddenFlags are accepted but not listed in --help.
@@ -81,6 +83,14 @@ func (noOp) IsBoolFlag() bool { return true }
 
 func Parse(args []string, output io.Writer) (Options, error) {
 	o := Options{}
+	if len(args) > 0 && args[0] == "ci" {
+		ci, err := ParseCI(args[1:], output)
+		if err != nil {
+			return o, err
+		}
+		o.CI = &ci
+		return o, nil
+	}
 	flags := flag.NewFlagSet("hclaro", flag.ContinueOnError)
 	flags.SetOutput(output)
 	flags.StringVar(&o.Path, "path", ".", "Terraform/OpenTofu project directory")
