@@ -133,6 +133,15 @@ func main() {
 		}
 	case len(args) == 3 && args[0] == "show" && args[1] == "-json":
 		b, err := os.ReadFile(args[2])
+		if bytes.HasPrefix(b, []byte("PK\x03\x04")) {
+			// A binary plan (M37-02): "fake:leak" fails with a canary on stderr, anything
+			// else converts to the all-actions plan.
+			if bytes.Contains(b, []byte("fake:leak")) {
+				fmt.Fprintln(os.Stderr, "Error: ENGINE-STDERR-CANARY")
+				os.Exit(1)
+			}
+			b = fixtures.PlanAllActions
+		}
 		if err != nil || !bytes.HasPrefix(b, []byte("{")) {
 			refuse()
 		}
