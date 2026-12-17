@@ -140,12 +140,20 @@ func TestCaps(t *testing.T) {
 		}
 		cs = append(cs, change(fmt.Sprintf("aws_s3_bucket.b%05d", i), create, nil, after, rc{}, rc{}, nil))
 	}
-	raw := doc(cs, nil)
+	rec, err := extplan.Parse(doc(cs, nil)) // parsing 5,000 resources is not what is timed
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
 	start := time.Now()
-	out := render(t, raw)
-	if d := time.Since(start); d > 5*time.Second {
+	if err := Markdown(&buf, rec, impactOf(rec)); err != nil {
+		t.Fatal(err)
+	}
+	// Generous: shared CI runners are several times slower than a laptop (about 0.1s here).
+	if d := time.Since(start); d > 10*time.Second {
 		t.Fatalf("rendering took %s", d)
 	}
+	out := buf.String()
 	if n := strings.Count(out, "<details>"); n > MaxResources {
 		t.Fatalf("%d details blocks, cap %d", n, MaxResources)
 	}
