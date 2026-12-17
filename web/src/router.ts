@@ -15,6 +15,10 @@ export type Route = {
 } | {
   kind: 'history';
 } | {
+  // A plan made elsewhere, opened for read-only review (M36-03).
+  kind: 'external';
+  planId: string;
+} | {
   kind: 'project';
   projectId: string;
 } | {
@@ -32,6 +36,7 @@ export function parseRoute(pathname: string): Route {
   const path = `/${parts.join('/')}`;
   if (path === globalPages.compare.path) return { kind: 'compare' };
   if (path === globalPages.history.path) return { kind: 'history' };
+  if (parts.length === 3 && `/${parts[0]}/${parts[1]}` === globalPages.external.path && projectId.test(parts[2])) return { kind: 'external', planId: parts[2] };
   if (`/${parts[0]}` !== globalPages.hub.path) return { kind: 'launch' };
   if (parts.length === 1) return { kind: 'hub' };
   if (!projectId.test(parts[1])) return { kind: 'hub' };

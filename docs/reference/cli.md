@@ -11,6 +11,7 @@ hclaro [flags]
 | `--port N` | Loopback port (default: an available port). |
 | `--no-browser` | Print the URL instead of opening a browser. |
 | `--hub` | Open the [Workspace Hub](../guides/workspace-hub.md); the current directory is not read unless `--path` is given. |
+| `--review-plan FILE` | Open the output of `terraform show -json <planfile>` or `tofu show -json <planfile>` for [read-only review](../guides/plans-and-apply.md#review-a-plan-made-elsewhere). No project or engine is needed and nothing can be applied; cannot be combined with `--hub`, `--path` or `--export-history`. |
 | `--no-hub-execution` | Keep Hub workspaces read-only: plans, applies and imports run only for the launch project. (`--experimental-hub-execution` is still accepted and does nothing.) |
 | `--strict-local` | Disable features that send data to third parties: [cost estimation](../guides/cost-estimation.md), AI requests sent by Hclaro, provider version checks and the update check. |
 | `--no-update-check` | Do not look up whether a newer Hclaro release exists (one request a day to `api.github.com`, no user data). Also `HCLARO_NO_UPDATE_CHECK=1`. See [Update](../GETTING_STARTED.md#update-go-back-and-back-up). |

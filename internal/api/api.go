@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"hclaro/internal/extplan"
 	"io/fs"
 	"net/http"
 	"regexp"
@@ -65,6 +66,9 @@ type Services struct {
 	// ProviderChecks looks up newer provider versions on the public registry, opt-in and on
 	// request (M36-04); nil disables it.
 	ProviderChecks *provcheck.Service
+	// External holds plans made elsewhere, opened for read-only review (M36-03); nil
+	// disables its routes.
+	External *extplan.Store
 }
 
 // Handler serves the API and embedded UI. hub is nil when the Workspace Hub is disabled;
@@ -87,6 +91,7 @@ func Handler(store *workspace.Store, manager *operations.Manager, hub *projects.
 	costRoutes(mux, deps, store, manager)
 	assistRoutes(mux, deps, store, manager, hub)
 	providerCheckRoutes(mux, deps.ProviderChecks)
+	externalRoutes(mux, deps, store, manager, hub)
 	mux.HandleFunc("GET /api/v1/update", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, 200, deps.Update.Status(r.Context()))

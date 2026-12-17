@@ -15,6 +15,14 @@ import (
 // MaxBody bounds request bodies for the few mutating routes.
 const MaxBody = 16 << 10
 
+// UploadPath is the one route that takes a larger body: a plan document made elsewhere
+// (M36-03). It keeps every other check; MaxUpload equals state.MaxBytes (pinned by a test in
+// package api, which can import both).
+const (
+	UploadPath = "/api/v1/external-plans"
+	MaxUpload  = 64 << 20
+)
+
 func Token() (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
@@ -137,11 +145,15 @@ func Guard(host, token, csrf string, boot *Bootstrap, next http.Handler) http.Ha
 				refuse(w, http.StatusUnsupportedMediaType, "json_required", "The request must send a JSON body.")
 				return
 			}
-			if r.ContentLength <= 0 || r.ContentLength > MaxBody {
+			limit := int64(MaxBody)
+			if r.Method == http.MethodPost && r.URL.Path == UploadPath {
+				limit = MaxUpload
+			}
+			if r.ContentLength <= 0 || r.ContentLength > limit {
 				refuse(w, http.StatusRequestEntityTooLarge, "body_size", "The request body is empty or too large.")
 				return
 			}
-			r.Body = http.MaxBytesReader(w, r.Body, MaxBody)
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
 			if bootstrap {
 				boot.exchange(w, r, token)
 				return

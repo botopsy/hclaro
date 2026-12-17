@@ -50,7 +50,7 @@ export function sourceLabel(source?: PlanSourceFingerprint) {
   return source.dirtyKnown && source.dirty ? `${where} · ${source.dirtyFiles} uncommitted IaC file${source.dirtyFiles === 1 ? '' : 's'}` : where;
 }
 
-export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpenDrift, busy, canPlan = true, onInspectImpact, scope = launchScope, source: editorSource }: { plan: Plan; copy: (value: string, label: string) => Promise<void>; onApply?: () => void; onDiscarded?: () => void; onRunPlan?: () => void; onOpenDrift?: () => void; busy?: boolean; canPlan?: boolean; onInspectImpact?: (planId: string, address: string) => void; scope?: PlanScope; source?: PlanSource }) {
+export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpenDrift, busy, canPlan = true, onInspectImpact, scope = launchScope, source: editorSource, aiAvailable = true }: { plan: Plan; aiAvailable?: boolean; copy: (value: string, label: string) => Promise<void>; onApply?: () => void; onDiscarded?: () => void; onRunPlan?: () => void; onOpenDrift?: () => void; busy?: boolean; canPlan?: boolean; onInspectImpact?: (planId: string, address: string) => void; scope?: PlanScope; source?: PlanSource }) {
   const [tab, setTab] = useState<Tab>('changes');
   const [actions, setActions] = useState<PlanAction[]>([]);
   const [showNoOp, setShowNoOp] = useState(false);
@@ -81,7 +81,9 @@ export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpen
       setDiscarding(false);
     }
   }
-  const engine = engineLabel(plan.engine);
+  // A plan made elsewhere (M36-03) is read-only: no apply, cost, run, replace, import, rename writes or drift links.
+  const external = plan.external;
+  const engine = external ? external.engineLabel : engineLabel(plan.engine);
   const source = tab === 'drift' ? plan.drift : plan.changes;
   // Action filters and the no-op toggle apply to planned changes only, never to drift records.
   const visible = useMemo(() => source.filter(c => (tab === 'drift' || (actions.length ? actions.includes(c.action) : showNoOp || c.action !== 'no-op')) && (!search || c.address.toLowerCase().includes(search.toLowerCase()) || c.type.includes(search.toLowerCase()))), [source, actions, showNoOp, search, tab]);
@@ -92,9 +94,14 @@ export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpen
     setTab('changes');
     setLimit(pageSize);
   }
-  const ai = <AskAI scope={scope} request={{ kind: 'plan', planId: plan.id }} label="Review with AI" />;
+  const ai = aiAvailable ? <AskAI scope={scope} request={{ kind: 'plan', planId: plan.id }} label="Review with AI" /> : null;
   return <div className="plan-review">
-   <div className="plan-meta">
+   {external ? <div className="plan-meta">
+    <div><span className="muted">Plan time</span><strong>{plan.timestamp ? clock(plan.timestamp) : 'Not recorded'}</strong></div>
+    <div><span className="muted">Engine</span><strong>{engine} {external.version}</strong></div>
+    <div><span className="muted">File</span><strong className="mono">{external.name}</strong></div>
+    <div><span className="muted">Kept until</span><strong>{clock(external.expiresAt)}</strong></div>
+   </div> : <div className="plan-meta">
     <div><span className="muted">Plan time</span><strong>{clock(plan.createdAt)}</strong></div>
     <div><span className="muted">Engine</span><strong>{engine} {plan.engineVersion || plan.currentEngineVersion}</strong></div>
     <div><span className="muted">Workspace</span><strong>{plan.workspace}</strong></div>
@@ -102,11 +109,12 @@ export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpen
     <div><span className="muted">Execution context</span><strong><RecordedContext context={plan.executionContext} /></strong></div>
     <div><span className="muted">Source</span><strong className="mono" title={plan.source?.commit}><GitBranch size={12} /> {sourceLabel(plan.source)}</strong></div>
     <div><span className="muted">Saved plan SHA-256</span><button className="hash" onClick={() => void copy(plan.artifactSha256, 'Plan digest')} title={plan.artifactSha256} aria-label="Copy saved plan SHA-256"><Fingerprint size={12} />{plan.artifactSha256.slice(0, 12)}<Copy size={11} /></button></div>
-   </div>
-   {scope.kind === 'context' && <ScanHint contextId={scope.contextId} />}
+   </div>}
+   {!external && scope.kind === 'context' && <ScanHint contextId={scope.contextId} />}
    {plan.kind === 'replace' && <ReplaceSummary plan={plan} onInspectImpact={onInspectImpact} />}
    {plan.kind === 'import' && plan.import && <ImportSummary plan={plan} copy={copy} />}
-   {expired ? <div className="apply-banner apply-expired" role="alert"><Clock size={16} aria-hidden="true" /><div><strong>This saved plan expired{plan.apply.expiresAt ? ` at ${clock(plan.apply.expiresAt)}` : ''}.</strong> It can no longer be applied, because state or configuration may have changed since. Run a new plan to review the changes again.</div>{onRunPlan && <Button onClick={onRunPlan} disabled={!canPlan}><Play size={14} />Run new plan</Button>}</div>
+   {external ? <div className="apply-banner" role="note"><LockKeyhole size={16} aria-hidden="true" /><div><strong>External plan · read-only.</strong> Made with {engine} {external.version}{plan.timestamp ? ` at ${clock(plan.timestamp)}` : ''}. Hclaro did not run this plan and cannot apply it.</div>{ai && <div className="apply-banner-actions">{ai}</div>}</div>
+    : expired ? <div className="apply-banner apply-expired" role="alert"><Clock size={16} aria-hidden="true" /><div><strong>This saved plan expired{plan.apply.expiresAt ? ` at ${clock(plan.apply.expiresAt)}` : ''}.</strong> It can no longer be applied, because state or configuration may have changed since. Run a new plan to review the changes again.</div>{onRunPlan && <Button onClick={onRunPlan} disabled={!canPlan}><Play size={14} />Run new plan</Button>}</div>
     : plan.apply.available ? <div className="apply-banner apply-ready" role="note"><Rocket size={16} aria-hidden="true" /><div><strong>Ready to apply.</strong> Applies exactly this saved plan, once{plan.apply.expiresAt && `, until ${clock(plan.apply.expiresAt)}`}.{destructiveLine(plan) && <span className="apply-banner-warning"><TriangleAlert size={13} aria-hidden="true" />{destructiveLine(plan)}</span>}{hasHighSuggestion(plan.moveSuggestions) && <span className="apply-banner-warning"><TriangleAlert size={13} aria-hidden="true" />Some deletes look like renames; see Possible renames below.</span>}</div><div className="apply-banner-actions"><Button variant="ghost" onClick={() => { setDiscardError(''); setConfirmDiscard(true); }} disabled={busy}>Discard</Button>{confirmDiscard && <Dialog title="Delete the saved plan?" onClose={() => !discarding && setConfirmDiscard(false)} footer={<><Button variant="ghost" onClick={() => setConfirmDiscard(false)} disabled={discarding}>Keep</Button><Button variant="destructive" onClick={() => void discard()} disabled={discarding}>{discarding ? 'Deleting…' : 'Delete plan'}</Button></>}><p>It can't be applied afterwards.</p>{discardError && <p className="dialog-error" role="alert">{discardError}</p>}</Dialog>}{ai}{onApply && <Button variant={plan.destructive ? 'destructive' : 'default'} onClick={onApply} disabled={busy}>Review and apply…</Button>}</div></div>
     : plan.apply.code === 'unknown_actions' ? <div className="apply-banner apply-unsupported" role="alert"><Ban size={16} aria-hidden="true" /><div><strong>Apply unavailable: unsupported actions.</strong> {plan.apply.reason} Changes marked <em>Unsupported</em> below use an action combination Hclaro does not recognize, so this plan can be reviewed but never applied here.</div><div className="apply-banner-actions">{ai}</div></div>
     : <div className="apply-banner" role="note"><LockKeyhole size={16} aria-hidden="true" /><div><strong>Review only.</strong> {plan.apply.reason}</div><div className="apply-banner-actions">{ai}</div></div>}
@@ -114,8 +122,8 @@ export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpen
    {plan.sourceStatus?.state === 'changed' && <div className="plan-warning" role="alert"><GitBranch size={15} />{plan.sourceStatus.message}{plan.sourceStatus.filesChanged ? ' Run a new plan before applying.' : ' Applying needs your acknowledgement.'}</div>}
    {plan.sourceStatus?.state === 'unknown' && <div className="plan-warning" role="alert"><GitBranch size={15} />{plan.sourceStatus.message}</div>}
    {plan.warnings.map(w => <div className="plan-warning" key={w} role="alert"><TriangleAlert size={15} />{w}</div>)}
-   {tab !== 'drift' && <MoveSuggestions suggestions={plan.moveSuggestions ?? []} canWrite={canPlan} onReview={setMoving} />}
-   {moving && <MovedDialog scope={scope} initial={moving} onClose={() => setMoving(undefined)} onRunPlan={onRunPlan} />}
+   {!external && tab !== 'drift' && <MoveSuggestions suggestions={plan.moveSuggestions ?? []} canWrite={canPlan} onReview={setMoving} />}
+   {!external && moving && <MovedDialog scope={scope} initial={moving} onClose={() => setMoving(undefined)} onRunPlan={onRunPlan} />}
    <div className="summary-grid" role="group" aria-label="Filter by action">{actionOrder.map(a => {
     const { label, icon: Icon, tone } = meta(a);
     const count = plan.summary[a] || 0;
@@ -126,7 +134,7 @@ export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpen
     <button role="tab" aria-selected={tab === 'changes'} onClick={() => setTab('changes')}>Resource changes <span>{plan.changes.length}</span></button>
     <button role="tab" aria-selected={tab === 'outputs'} onClick={() => setTab('outputs')}>Outputs <span>{plan.outputs.length}</span></button>
     <button role="tab" aria-selected={tab === 'drift'} onClick={() => setTab('drift')}>Changed outside {engine} <span>{plan.drift.length}</span></button>
-    <button role="tab" aria-selected={tab === 'cost'} onClick={() => setTab('cost')}>Cost estimate</button>
+    {!external && <button role="tab" aria-selected={tab === 'cost'} onClick={() => setTab('cost')}>Cost estimate</button>}
    </div>
    {/* Stays mounted so values that were read survive a tab switch. */}
    <div hidden={tab !== 'outputs'}><Outputs plan={plan} scope={scope} /></div>
@@ -134,7 +142,7 @@ export function PlanReview({ plan, copy, onApply, onDiscarded, onRunPlan, onOpen
     {tab === 'drift' && <p className="info-line">The engine noticed these objects changed outside {engine} while planning. The plan already accounts for them; they are not planned changes.{onOpenDrift && <Button variant="ghost" size="small" onClick={onOpenDrift}>See drift detection →</Button>}</p>}
     <div className="filter-row plan-filters"><div className="search-field compact"><Search size={14} /><input value={search} onChange={e => { setSearch(e.target.value); setLimit(pageSize); }} placeholder="Filter by address or type…" aria-label="Filter changes" />{search && <button className="clear-search" aria-label="Clear filter" onClick={() => setSearch('')}><X size={12} /></button>}</div>{tab === 'changes' && <label className="check"><input type="checkbox" checked={showNoOp} onChange={e => setShowNoOp(e.target.checked)} />Show unchanged</label>}{(actions.length > 0 || search) && <Button variant="ghost" size="small" onClick={() => { setActions([]); setSearch(''); }}><X size={12} />Reset</Button>}<span className="filter-count">{visible.length} shown</span></div>
     <section className="plan-changes" aria-label={tab === 'drift' ? 'Changes outside the engine' : 'Planned resource changes'}>
-     {visible.length === 0 ? <div className="empty-state"><Braces size={26} /><h2>{source.length ? 'No matching changes' : tab === 'drift' ? 'No drift detected' : 'No resource changes'}</h2></div> : <DataTable key={tab} label={tab === 'drift' ? 'Changes outside the engine' : 'Planned resource changes'} rows={visible.slice(0, limit)} rowKey={c => c.id} rowLabel={c => c.address} columns={tab === 'drift' ? driftColumns : columns} expand={c => <ChangeDetails scope={scope} planId={plan.id} changeId={c.id} copy={copy} source={editorSource} />} />}
+     {visible.length === 0 ? <div className="empty-state"><Braces size={26} /><h2>{source.length ? 'No matching changes' : tab === 'drift' ? 'No drift detected' : 'No resource changes'}</h2></div> : <DataTable key={tab} label={tab === 'drift' ? 'Changes outside the engine' : 'Planned resource changes'} rows={visible.slice(0, limit)} rowKey={c => c.id} rowLabel={c => c.address} columns={tab === 'drift' ? driftColumns : columns} expand={c => <ChangeDetails scope={scope} external={!!external} planId={plan.id} changeId={c.id} copy={copy} source={editorSource} />} />}
      {visible.length > limit && <div className="pagination"><span>Showing {limit} of {visible.length}</span><Button variant="outline" size="small" onClick={() => setLimit(limit + pageSize)}>Show more</Button></div>}
     </section>
    </>}
@@ -222,9 +230,9 @@ function ImportSummary({ plan, copy }: { plan: Plan; copy: (value: string, label
 const shownAttributes = 10;
 
 // The expanded row (§4.3): the attribute diff, with redacted values staying redacted.
-function ChangeDetails({ scope, planId, changeId, copy, source }: { scope: PlanScope; planId: string; changeId: string; copy: (value: string, label: string) => Promise<void>; source?: PlanSource }) {
+function ChangeDetails({ scope, external, planId, changeId, copy, source }: { scope: PlanScope; external?: boolean; planId: string; changeId: string; copy: (value: string, label: string) => Promise<void>; source?: PlanSource }) {
   const consoleOn = consoleLinksOn();
-  const detail = useQuery({ queryKey: ['plan-change', scopeKey(scope), planId, changeId, consoleOn], queryFn: () => api<ChangeDetail>(scopedPath(scope, `plans/${planId}/changes/${changeId}`) + (consoleOn ? '?console=1' : '')) });
+  const detail = useQuery({ queryKey: ['plan-change', external ? 'external' : scopeKey(scope), planId, changeId, consoleOn], queryFn: () => api<ChangeDetail>(external ? `external-plans/${planId}/changes/${changeId}` : scopedPath(scope, `plans/${planId}/changes/${changeId}`) + (consoleOn ? '?console=1' : '')) });
   const [all, setAll] = useState(false);
   const d = detail.data;
   if (detail.isPending) return <p className="muted" role="status"><LoaderCircle className="spin" size={13} /> Loading change…</p>;
@@ -269,6 +277,7 @@ function AttributeTable({ rows }: { rows: AttributeChange[] }) {
 // Hub context; the launch project opens its own Hub entry for that, with the plan's profile.
 function Outputs({ plan, scope }: { plan: Plan; scope: PlanScope }) {
   const read = useOutputValues(async () => {
+    if (plan.external) throw new Error('A plan made elsewhere has no workspace to read values from.');
     if (scope.kind === 'context') return scope.contextId;
     const project = (await api<ProjectList>('projects')).projects?.find(p => p.launch);
     if (!project) throw new Error('Save this project to the Hub to show output values.');
@@ -277,6 +286,7 @@ function Outputs({ plan, scope }: { plan: Plan; scope: PlanScope }) {
   });
   const { values, busy, error, show } = read;
   if (!plan.outputs.length) return <div className="empty-state"><Braces size={26} /><h2>No output changes</h2></div>;
+  if (plan.external) return <div className="surface outputs"><table className="diff-table"><thead><tr><th scope="col">Output</th><th scope="col">Action</th></tr></thead><tbody>{plan.outputs.map(o => <tr key={o.name}><th scope="row"><code>{o.name}</code>{o.sensitive && <span className="flag"><LockKeyhole size={10} />sensitive</span>}</th><td><ActionBadge action={o.action} /></td></tr>)}</tbody></table><p className="redaction-note"><LockKeyhole size={12} />Output values are not shown for a plan made elsewhere.</p></div>;
   return <div className="surface outputs"><table className="diff-table"><thead><tr><th scope="col">Output</th><th scope="col">Action</th><th scope="col">Current value</th></tr></thead><tbody>{plan.outputs.map(o => {
     const item = values?.find(v => v.name === o.name);
     return <tr key={o.name}><th scope="row"><code>{o.name}</code>{o.sensitive && <span className="flag"><LockKeyhole size={10} />sensitive</span>}</th><td><ActionBadge action={o.action} /></td><td className="output-value">{!values ? <span className="muted">Not shown</span> : item ? <OutputValueCell item={item} outputs={read} /> : <span className="muted">Not in state, or its name looks like a secret</span>}</td></tr>;

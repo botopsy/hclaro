@@ -54,11 +54,12 @@ export function pageOf(view: View): Page {
 // Pages outside a project workspace, by route kind. The project page's path holds its ID.
 type GlobalPage = { title: string; chip?: string };
 type RoutedPage = GlobalPage & { path: string };
-export const globalPages: { hub: RoutedPage; project: GlobalPage; compare: RoutedPage; history: RoutedPage } = {
+export const globalPages: { hub: RoutedPage; project: GlobalPage; compare: RoutedPage; history: RoutedPage; external: RoutedPage } = {
   hub: { path: '/projects', title: 'Projects' },
   project: { title: 'Project workspaces' },
   compare: { path: '/compare', title: 'Compare workspaces', chip: 'Reads recorded state only' },
-  history: { path: '/history', title: 'History', chip: 'On this machine · never re-runs' }
+  history: { path: '/history', title: 'History', chip: 'On this machine · never re-runs' },
+  external: { path: '/plans/external', title: 'External plan', chip: 'Read-only · nothing can be applied' }
 };
 
 type NavTarget = {
