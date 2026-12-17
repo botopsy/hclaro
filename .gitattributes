@@ -5,3 +5,5 @@ fixtures/** text eol=lf
 .github/** text eol=lf
 # Prompts are pinned by SHA-256 and sent byte for byte (AI-01.08); keep LF on every platform.
 internal/assist/prompts/** text eol=lf
+# Report goldens are compared byte for byte (M37-03); keep LF on every platform.
+internal/report/testdata/** text eol=lf
