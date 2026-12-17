@@ -1,0 +1,62 @@
+{
+  "schema": "hclaro.ci/v1",
+  "tool": "hclaro",
+  "engineVersion": "1.9.8",
+  "planTime": "2026-01-02T03:04:05Z",
+  "file": "plan.json",
+  "summary": {
+    "added": 0,
+    "changed": 0,
+    "destroyed": 0,
+    "replaced": 1,
+    "forgotten": 0,
+    "imports": 0,
+    "unsupported": 0,
+    "deferred": 0,
+    "incomplete": false
+  },
+  "attention": [
+    {
+      "action": "replace",
+      "address": "aws_instance.web",
+      "forcedBy": [
+        "ami"
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "id": "5dea7814f850a828f80922f1b50ab292",
+      "address": "aws_instance.web",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "web",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "delete",
+        "create"
+      ],
+      "action": "replace",
+      "attributeChanges": 1,
+      "attributes": [
+        {
+          "path": "ami",
+          "before": "ami-1",
+          "after": "ami-2",
+          "kind": "changed",
+          "forcesReplacement": true
+        }
+      ]
+    }
+  ],
+  "outputs": [],
+  "warnings": [],
+  "truncated": {
+    "attention": 0,
+    "changes": 0,
+    "attributes": 0,
+    "outputs": 0,
+    "warnings": 0
+  }
+}

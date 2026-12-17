@@ -1,0 +1,65 @@
+{
+  "schema": "hclaro.ci/v1",
+  "tool": "hclaro",
+  "engineVersion": "1.9.8",
+  "planTime": "2026-01-02T03:04:05Z",
+  "file": "plan.json",
+  "summary": {
+    "added": 1,
+    "changed": 0,
+    "destroyed": 0,
+    "replaced": 0,
+    "forgotten": 0,
+    "imports": 0,
+    "unsupported": 0,
+    "deferred": 0,
+    "incomplete": false
+  },
+  "attention": [],
+  "changes": [
+    {
+      "id": "536f0c4ee5468e0b7604f07168dbc135",
+      "address": "aws_s3_bucket.logs",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "logs",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "create"
+      ],
+      "action": "create",
+      "attributeChanges": 3,
+      "attributes": [
+        {
+          "path": "arn",
+          "before": null,
+          "after": null,
+          "kind": "unknown",
+          "unknown": true
+        },
+        {
+          "path": "bucket",
+          "before": null,
+          "after": "logs",
+          "kind": "added"
+        },
+        {
+          "path": "region",
+          "before": null,
+          "after": "eu-central-1",
+          "kind": "added"
+        }
+      ]
+    }
+  ],
+  "outputs": [],
+  "warnings": [],
+  "truncated": {
+    "attention": 0,
+    "changes": 0,
+    "attributes": 0,
+    "outputs": 0,
+    "warnings": 0
+  }
+}
