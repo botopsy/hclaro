@@ -72,7 +72,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Action install tests (fake curl and gh; no network)
-        run: bash action/test/install_test.sh
+        run: |
+          bash action/test/install_test.sh
+          bash action/test/comment_test.sh
       - uses: ./.github/actions/verify
         with:
           static: 'true'
