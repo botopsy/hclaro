@@ -97,8 +97,8 @@ func TestRunCIOutputFile(t *testing.T) {
 		}
 	}
 	// .git and .terraform directories and missing directories are refused.
-	for _, d := range []string{".git", ".terraform"} {
-		if err := os.Mkdir(filepath.Join(dir, d), 0o700); err != nil {
+	for _, d := range []string{".git", ".terraform", ".GIT", ".Terraform"} {
+		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := runCI(t, CIOptions{Plan: p, Format: "markdown", Output: filepath.Join(dir, d, "r.md")}); codeOf(err) != ExitUsage {
