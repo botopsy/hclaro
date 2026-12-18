@@ -143,3 +143,86 @@ func TestRunCIMarkdownFitsAComment(t *testing.T) {
 		t.Fatalf("err %v, %d bytes", err, len(out))
 	}
 }
+
+// A signal is absorbed by the caller's context; the run must not report success or write a file.
+func TestRunCIInterruptedWritesNothing(t *testing.T) {
+	dir := t.TempDir()
+	p := writeFile(t, dir, "plan.json", fixtures.PlanAllActions)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	var out bytes.Buffer
+	target := filepath.Join(dir, "report.md")
+	err := RunCI(ctx, CIOptions{Plan: p, Format: "markdown", Output: target}, &out)
+	if codeOf(err) != ExitInternal || !strings.Contains(err.Error(), "interrupted") || out.Len() != 0 {
+		t.Fatalf("code %d err %v stdout %q", codeOf(err), err, out.String())
+	}
+	if _, err := os.Stat(target); err == nil {
+		t.Fatal("report written after interrupt")
+	}
+}
+
+// Text from the plan file (a version string) must never reach stderr, and no message may use
+// the browser's "Upload" wording.
+func TestRunCIRefusalsRepeatNothingFromThePlan(t *testing.T) {
+	dir := t.TempDir()
+	evil := `\u001b[31mEVIL\nline2`
+	for name, doc := range map[string]string{
+		"engine.json": `{"format_version":"1.2","terraform_version":"` + evil + `","planned_values":{}}`,
+		"format.json": `{"format_version":"2.` + evil + `","terraform_version":"1.9.8","planned_values":{}}`,
+	} {
+		_, err := runCI(t, CIOptions{Plan: writeFile(t, dir, name, []byte(doc)), Format: "markdown"})
+		if codeOf(err) != ExitInvalidPlan {
+			t.Fatalf("%s: code %d", name, codeOf(err))
+		}
+		msg := err.Error()
+		if strings.ContainsAny(msg, "\x1b\n\r") || strings.Contains(msg, "EVIL") || strings.Contains(strings.ToLower(msg), "upload") {
+			t.Fatalf("%s: message repeats plan text or browser wording: %q", name, msg)
+		}
+	}
+}
+
+// --path is an argument problem (exit 2), not an invalid plan, when a binary plan needs it.
+func TestRunCIBadPathIsUsageError(t *testing.T) {
+	t.Setenv("PATH", testutil.FakeEngine(t))
+	dir := t.TempDir()
+	p := writeFile(t, dir, "tfplan", append([]byte("PK\x03\x04"), "zip"...))
+	for _, path := range []string{filepath.Join(dir, "missing"), p} {
+		if _, err := runCI(t, CIOptions{Plan: p, Format: "markdown", Path: path}); codeOf(err) != ExitUsage || !strings.Contains(err.Error(), "--path") {
+			t.Fatalf("path %q: code %d err %v", path, codeOf(err), err)
+		}
+	}
+	// A JSON plan does not use --path, so a bad one is ignored.
+	j := writeFile(t, dir, "plan.json", fixtures.PlanAllActions)
+	if _, err := runCI(t, CIOptions{Plan: j, Format: "markdown", Path: filepath.Join(dir, "missing")}); err != nil {
+		t.Fatalf("json plan with unused --path: %v", err)
+	}
+}
+
+// Only the finished report is ever visible: no temporary file is left after success or refusal.
+func TestRunCIOutputLeavesNoTemporaryFiles(t *testing.T) {
+	dir := t.TempDir()
+	p := writeFile(t, dir, "plan.json", fixtures.PlanAllActions)
+	out := filepath.Join(dir, "sub")
+	if err := os.Mkdir(out, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCI(t, CIOptions{Plan: p, Format: "json", Output: filepath.Join(out, "r.json")}); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = runCI(t, CIOptions{Plan: p, Format: "json", Output: filepath.Join(out, "r.json")}) // refused: exists
+	entries, _ := os.ReadDir(out)
+	if len(entries) != 1 || entries[0].Name() != "r.json" {
+		t.Fatalf("directory holds %v", entries)
+	}
+}
+
+// The path rules are part of the documented usage.
+func TestCIHelpStatesTheOutputRules(t *testing.T) {
+	var out bytes.Buffer
+	_, _ = ParseCI([]string{"--help"}, &out)
+	for _, want := range []string{".git", ".terraform", "symlink"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("help lacks %q:\n%s", want, out.String())
+		}
+	}
+}

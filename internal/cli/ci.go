@@ -35,7 +35,7 @@ func ParseCI(args []string, output io.Writer) (CIOptions, error) {
 	flags.SetOutput(output)
 	flags.StringVar(&o.Plan, "plan", "", "Plan to summarize: the output of `show -json <planfile>`, or a saved binary plan (required)")
 	flags.StringVar(&o.Format, "format", "markdown", "Report format: markdown, html or json")
-	flags.StringVar(&o.Output, "output", "", "Write the report to this `file` (default: stdout)")
+	flags.StringVar(&o.Output, "output", "", "Write the report to a new `file` (default: stdout); an existing file or symlink is refused, as is a path inside a .git or .terraform directory")
 	flags.StringVar(&o.Path, "path", ".", "Project directory, used only for binary plans")
 	flags.StringVar(&o.Engine, "engine", "", "Engine: terraform or tofu")
 	flags.Usage = func() {
