@@ -22,6 +22,24 @@ hclaro [flags]
 
 Exit codes: 0 success, help or version; 1 startup failure; 2 invalid arguments. `hclaro --help` is the authoritative list.
 
+## `hclaro ci`
+
+```sh
+hclaro ci --plan FILE [--format markdown|html|json] [--output FILE] [--path DIR] [--engine terraform|tofu]
+```
+
+Writes a redacted plan report and exits. It starts no server, makes no network call and never applies. Details: [Plan review in CI](../guides/ci-plan-review.md).
+
+| Flag | Meaning |
+| --- | --- |
+| `--plan FILE` | Required. Output of `show -json <planfile>`, or a saved binary plan (same engine and version, initialized directory). |
+| `--format` | `markdown` (default), `html` or `json` ([schema](ci-json-schema.md)). |
+| `--output FILE` | Write to a new file instead of stdout; an existing file, a symlink or a path inside `.git` or `.terraform` is refused. |
+| `--path DIR` | Project directory (default `.`), used only for binary plans. |
+| `--engine terraform\|tofu` | Engine that reads a binary plan; it does not validate JSON input. |
+
+Exit codes: 0 report written (including plans with deletes), 1 internal error, 2 invalid arguments, 3 invalid or unsupported plan. `hclaro ci --help` is the authoritative list.
+
 ## Opening a project
 
 Hclaro inspects only the selected directory; it never searches parent directories. Terraform is preferred when both CLIs are on `PATH`. The port is dynamically allocated unless supplied. The browser opens automatically; if it does not, use the printed URL. Exit codes: 0 success/help/version, 1 startup failure, 2 invalid arguments.

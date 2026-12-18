@@ -3,6 +3,7 @@
 ## Unreleased
 
 Added:
+- Documentation for `hclaro ci` (M37-06): a [plan review guide](docs/guides/ci-plan-review.md) (inputs, formats, exit codes, redaction, HTML use), a `ci` section in the CLI reference, limitations (binary plans need the same engine and version in an initialized directory; JSON is portable) and troubleshooting entries.
 - Redaction canaries for `hclaro ci` (M37-05): tests plant canary values in nested maps, lists, objects, child modules, outputs and unflagged secret-looking attributes and assert none reach Markdown, JSON, HTML, refusal errors or usage output; a guard fails if a renderer reads `Detail.Before/After`.
 - `hclaro ci` now works end to end (M37-04): it loads the plan, renders `--format markdown|html|json` and writes to stdout or to a new `--output` file (never replacing a file or following a symlink). It starts no server and makes no network call; a plan with destructive changes still exits 0. Refusals use command-line wording (exit 3).
 - Standalone HTML plan report (M37-08): `report.HTML` renders the same redacted review as one self-contained, responsive HTML file (inline CSS from the design tokens with light and dark themes, `<details>` attribute tables, action badges with symbols). It uses `html/template` auto-escaping, no JavaScript, fonts, images or URLs, the same ordering and caps as Markdown, and a 1 MiB budget that cuts at whole resources with "N more" notes. Not wired to a command yet.
