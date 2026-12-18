@@ -75,6 +75,7 @@ jobs:
         run: |
           bash action/test/install_test.sh
           bash action/test/comment_test.sh
+          bash action/test/examples_test.sh
       - uses: ./.github/actions/verify
         with:
           static: 'true'

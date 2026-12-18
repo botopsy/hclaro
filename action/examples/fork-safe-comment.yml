@@ -1,0 +1,37 @@
+# Fork-safe, part 2 of 2: runs from the default branch after part 1, with write access.
+# It checks out nothing and runs nothing from the pull request: it only posts the uploaded report.
+name: Plan review (comment)
+on:
+  workflow_run:
+    workflows: ["Plan review (build)"]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hclaro-report
+          path: report
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      # Take the pull request number from GitHub, never from the artifact.
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: echo "number=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number')" >> "$GITHUB_OUTPUT"
+      - uses: botopsy/hclaro-action@0000000000000000000000000000000000000000 # replace with the released commit SHA
+        with:
+          version: 1.2.0
+          report: report/report.md
+          comment: 'true'
+          github-token: ${{ github.token }}
+          pr-number: ${{ steps.pr.outputs.number }}

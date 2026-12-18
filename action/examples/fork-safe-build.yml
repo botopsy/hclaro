@@ -1,0 +1,32 @@
+# Fork-safe, part 1 of 2: runs on the pull request with a read-only token and uploads only the report.
+name: Plan review (build)
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Install Terraform or OpenTofu here with the setup action you already trust, pinned by SHA.
+      - name: Plan and convert to JSON
+        working-directory: infra
+        run: |
+          terraform init -input=false -backend=false
+          terraform plan -input=false -lock=false -out=tfplan
+          terraform show -json tfplan > "$RUNNER_TEMP/plan.json"
+      - id: review
+        uses: botopsy/hclaro-action@0000000000000000000000000000000000000000 # replace with the released commit SHA
+        with:
+          version: 1.2.0
+          plan: ${{ runner.temp }}/plan.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hclaro-report
+          path: ${{ steps.review.outputs.report-path }} # the report only, never the plan
+          retention-days: 7
