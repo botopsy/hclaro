@@ -1,0 +1,47 @@
+# Fork-safe, part 2 of 2: runs from the default branch after part 1, with write access.
+# It checks out nothing and runs nothing from the pull request: it only posts the uploaded report.
+name: Plan review (comment)
+on:
+  workflow_run:
+    workflows: ["Plan review (build)"]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hclaro-report
+          path: report
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      # The artifact comes from a run the fork controls: accept exactly one file, report.md.
+      - name: Check the artifact
+        run: |
+          [ "$(find report -type f | wc -l)" = 1 ] && [ -f report/report.md ] && [ ! -L report/report.md ] || { echo "::error::artifact must contain only report.md"; exit 1; }
+      # Take the pull request number from GitHub, never from the artifact: the open PR whose head is
+      # exactly this run's fork branch and commit, and only if there is one.
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+        run: |
+          n="$(gh api --method GET "repos/$REPO/pulls" -f state=open -f head="$HEAD" \
+            --jq "[.[] | select(.head.sha == \"$SHA\" and .base.repo.full_name == \"$REPO\")] | if length == 1 then .[0].number else empty end")"
+          [ -n "$n" ] || { echo "::error::no single open pull request matches this run"; exit 1; }
+          echo "number=$n" >> "$GITHUB_OUTPUT"
+      - uses: botopsy/hclaro-action@0000000000000000000000000000000000000000 # replace with the released commit SHA
+        with:
+          version: 1.2.0
+          report: report/report.md
+          comment: 'true'
+          github-token: ${{ github.token }}
+          pr-number: ${{ steps.pr.outputs.number }}

@@ -20,6 +20,9 @@ inputs:
   github-token:
     description: Token for the comment step only. Never given to the install or hclaro steps.
     default: ''
+  pr-number:
+    description: Pull request to comment on. Needed only outside pull_request events (the fork-safe workflow_run job). Must be digits.
+    default: ''
   fail-on-comment-error:
     description: Fail the job when the comment cannot be posted; otherwise a warning is shown.
     default: 'false'
@@ -67,6 +70,6 @@ runs:
         COMMENT: ${{ inputs.comment }}
         GH_TOKEN: ${{ inputs.github-token }}
         REPO: ${{ github.repository }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_NUMBER: ${{ inputs.pr-number || github.event.pull_request.number }}
         FAIL_ON_ERROR: ${{ inputs.fail-on-comment-error }}
       run: bash "$GITHUB_ACTION_PATH/comment.sh"

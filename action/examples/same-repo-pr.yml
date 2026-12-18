@@ -1,0 +1,32 @@
+# Same-repository pull requests: plan, review and comment in one job.
+# Do not use this for pull requests from forks: they get a read-only token and no secrets.
+name: Plan review
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  plan-review:
+    # Fork and Dependabot runs get a read-only token and no secrets: use the fork-safe pair for them.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Install Terraform or OpenTofu here with the setup action you already trust, pinned by SHA.
+      - name: Plan and convert to JSON
+        working-directory: infra
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -out=tfplan
+          terraform show -json tfplan > "$RUNNER_TEMP/plan.json"
+      - uses: botopsy/hclaro-action@0000000000000000000000000000000000000000 # replace with the released commit SHA
+        with:
+          version: 1.2.0
+          plan: ${{ runner.temp }}/plan.json
+          comment: 'true'
+          github-token: ${{ github.token }}
