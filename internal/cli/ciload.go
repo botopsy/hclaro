@@ -71,8 +71,24 @@ func loadPlan(ctx context.Context, o CIOptions) (*extplan.Record, error) {
 	case err == nil:
 		return rec, nil
 	case errors.As(err, &refusal):
-		return nil, fail(ExitInvalidPlan, "ci: --plan: %s", refusal.Message)
+		return nil, fail(ExitInvalidPlan, "ci: --plan: %s", refusalText(refusal))
 	default:
 		return nil, fail(ExitInternal, "ci: the plan could not be read")
 	}
+}
+
+// refusalText is the CLI wording of an extplan refusal. The messages extplan writes for the
+// browser tell the user to "Upload" a file, which makes no sense on a command line, so only
+// the stable Code is used; the codes whose text has no upload wording keep it.
+func refusalText(r *extplan.RefusalError) string {
+	const pass = "pass a saved binary plan or the output of `terraform show -json <planfile>` or `tofu show -json <planfile>`"
+	switch r.Code {
+	case "state_not_plan":
+		return "this is a state document, not a plan; " + pass
+	case "not_a_plan":
+		return "not a plan; " + pass
+	case "plan_too_large", "unsupported_format", "unsupported_engine":
+		return r.Message
+	}
+	return "not a supported plan; " + pass
 }

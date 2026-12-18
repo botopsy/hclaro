@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -27,11 +26,6 @@ func (e *ExitError) Unwrap() error { return e.Err }
 // CIOptions are the flags of `hclaro ci`.
 type CIOptions struct {
 	Plan, Format, Output, Path, Engine string
-}
-
-// RunCI is the headless entry point; M37-02/04 replace it.
-var RunCI = func(ctx context.Context, o CIOptions, stdout io.Writer) error {
-	return &ExitError{Code: ExitInternal, Err: errors.New("ci: not implemented yet")}
 }
 
 // ParseCI parses the arguments after "ci". Problems are returned as exit-2 ExitErrors.

@@ -51,10 +51,3 @@ func TestParseRoutesCIAndHelp(t *testing.T) {
 		t.Fatalf("help: %v %q", err, out.String())
 	}
 }
-
-func TestRunCIStub(t *testing.T) {
-	var ee *ExitError
-	if err := RunCI(nil, CIOptions{}, io.Discard); !errors.As(err, &ee) || ee.Code != 1 {
-		t.Fatalf("got %v", err)
-	}
-}
