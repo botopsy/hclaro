@@ -1,0 +1,60 @@
+{
+  "schema": "hclaro.ci/v1",
+  "tool": "hclaro",
+  "engineVersion": "1.9.8",
+  "planTime": "2026-01-02T03:04:05Z",
+  "file": "plan.json",
+  "summary": {
+    "added": 0,
+    "changed": 0,
+    "destroyed": 0,
+    "replaced": 0,
+    "forgotten": 0,
+    "imports": 0,
+    "unsupported": 1,
+    "deferred": 0,
+    "incomplete": false
+  },
+  "attention": [
+    {
+      "action": "unknown",
+      "address": "aws_thing.odd"
+    }
+  ],
+  "changes": [
+    {
+      "id": "fedf428025f84514112dcd1c36fc5e1d",
+      "address": "aws_thing.odd",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_thing",
+      "name": "odd",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "create",
+        "update"
+      ],
+      "action": "unknown",
+      "attributeChanges": 1,
+      "attributes": [
+        {
+          "path": "a",
+          "before": null,
+          "after": 1,
+          "kind": "added"
+        }
+      ]
+    }
+  ],
+  "outputs": [],
+  "warnings": [
+    "1 resource change(s) use an action combination Hclaro does not support. Applying is disabled for this plan; inspect these changes with the CLI."
+  ],
+  "truncated": {
+    "attention": 0,
+    "changes": 0,
+    "attributes": 0,
+    "outputs": 0,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "schema": "hclaro.ci/v1",
+  "tool": "hclaro",
+  "engineVersion": "1.9.8",
+  "planTime": "2026-01-02T03:04:05Z",
+  "file": "plan.json",
+  "summary": {
+    "added": 2,
+    "changed": 1,
+    "destroyed": 1,
+    "replaced": 1,
+    "forgotten": 0,
+    "imports": 0,
+    "unsupported": 0,
+    "deferred": 0,
+    "incomplete": false
+  },
+  "attention": [
+    {
+      "action": "delete",
+      "address": "aws_instance.old"
+    },
+    {
+      "action": "replace",
+      "address": "aws_instance.web",
+      "forcedBy": [
+        "ami"
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "id": "c5394fac2ad6de48f42a037437ad0d56",
+      "address": "aws_instance.old",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "old",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "delete"
+      ],
+      "action": "delete",
+      "attributeChanges": 1,
+      "attributes": [
+        {
+          "path": "ami",
+          "before": "ami-1",
+          "after": null,
+          "kind": "removed"
+        }
+      ]
+    },
+    {
+      "id": "5dea7814f850a828f80922f1b50ab292",
+      "address": "aws_instance.web",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "web",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "delete",
+        "create"
+      ],
+      "action": "replace",
+      "attributeChanges": 1,
+      "attributes": [
+        {
+          "path": "ami",
+          "before": "ami-1",
+          "after": "ami-2",
+          "kind": "changed",
+          "forcesReplacement": true
+        }
+      ]
+    },
+    {
+      "id": "7bd59af9ade4306e034fee49c07cb299",
+      "address": "aws_vpc.main",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_vpc",
+      "name": "main",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "update"
+      ],
+      "action": "update",
+      "attributeChanges": 1,
+      "attributes": [
+        {
+          "path": "cidr",
+          "before": "10.0.0.0/16",
+          "after": "10.1.0.0/16",
+          "kind": "changed"
+        }
+      ]
+    },
+    {
+      "id": "c9f446159e1d1f8e6ab9fe048896b0c6",
+      "address": "aws_s3_bucket.a",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "a",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "create"
+      ],
+      "action": "create",
+      "attributeChanges": 1,
+      "attributes": [
+        {
+          "path": "bucket",
+          "before": null,
+          "after": "a",
+          "kind": "added"
+        }
+      ]
+    },
+    {
+      "id": "2c916b50a89612520637cdf70165f45d",
+      "address": "aws_s3_bucket.b",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "b",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "create"
+      ],
+      "action": "create",
+      "attributeChanges": 1,
+      "attributes": [
+        {
+          "path": "bucket",
+          "before": null,
+          "after": "b",
+          "kind": "added"
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "name": "url",
+      "actions": [
+        "create"
+      ],
+      "action": "create",
+      "before": null,
+      "after": "https://example.test"
+    }
+  ],
+  "warnings": [],
+  "truncated": {
+    "attention": 0,
+    "changes": 0,
+    "attributes": 0,
+    "outputs": 0,
+    "warnings": 0
+  }
+}

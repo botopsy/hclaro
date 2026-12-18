@@ -1,0 +1,57 @@
+{
+  "schema": "hclaro.ci/v1",
+  "tool": "hclaro",
+  "engineVersion": "1.9.8",
+  "planTime": "2026-01-02T03:04:05Z",
+  "file": "plan.json",
+  "summary": {
+    "added": 0,
+    "changed": 0,
+    "destroyed": 1,
+    "replaced": 0,
+    "forgotten": 0,
+    "imports": 0,
+    "unsupported": 0,
+    "deferred": 0,
+    "incomplete": false
+  },
+  "attention": [
+    {
+      "action": "delete",
+      "address": "aws_s3_bucket.logs"
+    }
+  ],
+  "changes": [
+    {
+      "id": "536f0c4ee5468e0b7604f07168dbc135",
+      "address": "aws_s3_bucket.logs",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "logs",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "delete"
+      ],
+      "action": "delete",
+      "attributeChanges": 1,
+      "attributes": [
+        {
+          "path": "bucket",
+          "before": "logs",
+          "after": null,
+          "kind": "removed"
+        }
+      ]
+    }
+  ],
+  "outputs": [],
+  "warnings": [],
+  "truncated": {
+    "attention": 0,
+    "changes": 0,
+    "attributes": 0,
+    "outputs": 0,
+    "warnings": 0
+  }
+}
