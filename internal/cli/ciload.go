@@ -12,6 +12,7 @@ import (
 	"hclaro/internal/engine"
 	"hclaro/internal/extplan"
 	"hclaro/internal/state"
+	"hclaro/internal/tfpolicy"
 )
 
 // binaryPlanMagic starts every saved binary plan (a zip archive).
@@ -51,6 +52,9 @@ func loadPlan(ctx context.Context, o CIOptions) (*extplan.Record, error) {
 		if err != nil {
 			return nil, fail(ExitUsage, "ci: --plan: the path could not be resolved")
 		}
+		if fi, err := os.Stat(o.Path); err != nil || !fi.IsDir() {
+			return nil, fail(ExitUsage, "ci: --path: not a directory (it is used to read a binary plan)")
+		}
 		cli, err := engine.Detect(o.Path, o.Engine)
 		if err != nil {
 			return nil, fail(ExitInvalidPlan, "ci: %s", binaryPlanHelp)
@@ -71,8 +75,29 @@ func loadPlan(ctx context.Context, o CIOptions) (*extplan.Record, error) {
 	case err == nil:
 		return rec, nil
 	case errors.As(err, &refusal):
-		return nil, fail(ExitInvalidPlan, "ci: --plan: %s", refusal.Message)
+		return nil, fail(ExitInvalidPlan, "ci: --plan: %s", refusalText(refusal))
 	default:
 		return nil, fail(ExitInternal, "ci: the plan could not be read")
 	}
+}
+
+// refusalText is the CLI wording of an extplan refusal. The messages extplan writes for the
+// browser tell the user to "Upload" a file, and some echo a version string taken from the plan
+// file, which could carry terminal escape sequences into a CI log. So only the stable Code is
+// used, and the text is fixed: nothing from the plan file is repeated.
+func refusalText(r *extplan.RefusalError) string {
+	const pass = "pass a saved binary plan or the output of `terraform show -json <planfile>` or `tofu show -json <planfile>`"
+	switch r.Code {
+	case "state_not_plan":
+		return "this is a state document, not a plan; " + pass
+	case "not_a_plan":
+		return "not a plan; " + pass
+	case "plan_too_large":
+		return fmt.Sprintf("this file is larger than the %d MiB limit", state.MaxBytes>>20)
+	case "unsupported_format":
+		return "this plan format version is not supported; Hclaro reads format 1.x"
+	case "unsupported_engine":
+		return "this plan was made with an engine version Hclaro does not support; Hclaro supports " + tfpolicy.SupportText
+	}
+	return "not a supported plan; " + pass
 }

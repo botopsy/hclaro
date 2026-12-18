@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -29,11 +28,6 @@ type CIOptions struct {
 	Plan, Format, Output, Path, Engine string
 }
 
-// RunCI is the headless entry point; M37-02/04 replace it.
-var RunCI = func(ctx context.Context, o CIOptions, stdout io.Writer) error {
-	return &ExitError{Code: ExitInternal, Err: errors.New("ci: not implemented yet")}
-}
-
 // ParseCI parses the arguments after "ci". Problems are returned as exit-2 ExitErrors.
 func ParseCI(args []string, output io.Writer) (CIOptions, error) {
 	o := CIOptions{}
@@ -41,7 +35,7 @@ func ParseCI(args []string, output io.Writer) (CIOptions, error) {
 	flags.SetOutput(output)
 	flags.StringVar(&o.Plan, "plan", "", "Plan to summarize: the output of `show -json <planfile>`, or a saved binary plan (required)")
 	flags.StringVar(&o.Format, "format", "markdown", "Report format: markdown, html or json")
-	flags.StringVar(&o.Output, "output", "", "Write the report to this `file` (default: stdout)")
+	flags.StringVar(&o.Output, "output", "", "Write the report to a new `file` (default: stdout); an existing file or symlink is refused, as is a path inside a .git or .terraform directory")
 	flags.StringVar(&o.Path, "path", ".", "Project directory, used only for binary plans")
 	flags.StringVar(&o.Engine, "engine", "", "Engine: terraform or tofu")
 	flags.Usage = func() {

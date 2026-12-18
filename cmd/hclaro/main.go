@@ -34,7 +34,9 @@ func run() int {
 		return exitCode(err, 2)
 	}
 	if o.CI != nil {
-		if err := cli.RunCI(context.Background(), *o.CI, os.Stdout); err != nil {
+		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer cancel()
+		if err := cli.RunCI(ctx, *o.CI, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, "hclaro:", err)
 			return exitCode(err, 1)
 		}
