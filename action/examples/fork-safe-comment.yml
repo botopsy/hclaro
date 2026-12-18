@@ -21,13 +21,23 @@ jobs:
           path: report
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-      # Take the pull request number from GitHub, never from the artifact.
+      # The artifact comes from a run the fork controls: accept exactly one file, report.md.
+      - name: Check the artifact
+        run: |
+          [ "$(find report -type f | wc -l)" = 1 ] && [ -f report/report.md ] && [ ! -L report/report.md ] || { echo "::error::artifact must contain only report.md"; exit 1; }
+      # Take the pull request number from GitHub, never from the artifact: the open PR whose head is
+      # exactly this run's fork branch and commit, and only if there is one.
       - id: pr
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
-        run: echo "number=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number')" >> "$GITHUB_OUTPUT"
+          HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+        run: |
+          n="$(gh api --method GET "repos/$REPO/pulls" -f state=open -f head="$HEAD" \
+            --jq "[.[] | select(.head.sha == \"$SHA\" and .base.repo.full_name == \"$REPO\")] | if length == 1 then .[0].number else empty end")"
+          [ -n "$n" ] || { echo "::error::no single open pull request matches this run"; exit 1; }
+          echo "number=$n" >> "$GITHUB_OUTPUT"
       - uses: botopsy/hclaro-action@0000000000000000000000000000000000000000 # replace with the released commit SHA
         with:
           version: 1.2.0

@@ -4,9 +4,10 @@
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; ex="$here/../examples"; failed=0
 bad() { echo "FAIL $1"; failed=1; }
+command -v ruby >/dev/null || { echo "FAIL ruby is required"; exit 1; }
 for f in "$ex"/*.yml; do
   ruby -ryaml -e 'YAML.load_file(ARGV[0])' "$f" 2>/dev/null || bad "$f is not valid YAML"
-  grep -E '^\s*-?\s*uses:' "$f" | grep -vE '@[0-9a-f]{40}( |$)' | grep -v '^\s*#' && bad "$f has an unpinned action"
+  grep -E '^\s*-?\s*uses:' "$f" | grep -vE '@[0-9a-f]{40}( |$)' && bad "$f has an unpinned action"
   grep -q 'pull_request_target' <(grep -v '^\s*#' "$f") && bad "$f uses pull_request_target"
   grep -E 'ref:\s*\$\{\{\s*github\.(event\.pull_request\.head|head_ref)' "$f" && bad "$f checks out PR code by ref"
 done
