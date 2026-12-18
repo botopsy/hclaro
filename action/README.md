@@ -1,0 +1,16 @@
+# hclaro-action
+
+Installs a verified [hclaro](https://github.com/botopsy/hclaro) release and summarizes a Terraform/OpenTofu plan with `hclaro ci`. It can keep one pull-request comment up to date. Nothing is applied.
+
+```yaml
+- uses: botopsy/hclaro-action@<commit SHA of the release> # v1.0.0
+  with:
+    version: 1.1.0        # exact hclaro release; "latest" is not supported
+    plan: plan.json
+    comment: 'true'
+    github-token: ${{ secrets.GITHUB_TOKEN }}
+```
+
+The download is checked against the release checksums and its build attestation before it runs. Pin this action by commit SHA. For pull requests from forks use the two-workflow flow in the examples (`examples/`) and the guide [Plan review in pull requests](https://github.com/botopsy/hclaro/blob/master/docs/guides/ci-github-action.md).
+
+This directory is mirrored from `action/` in `botopsy/hclaro`; send changes there.
