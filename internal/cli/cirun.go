@@ -68,7 +68,8 @@ func writeReportFile(path string, b []byte) error {
 		return fail("the directory does not exist")
 	}
 	for _, part := range strings.Split(filepath.ToSlash(dir), "/") {
-		if part == ".terraform" || part == ".git" {
+		// EqualFold: .GIT is the same directory on case-insensitive file systems (macOS, Windows).
+		if strings.EqualFold(part, ".terraform") || strings.EqualFold(part, ".git") {
 			return fail("refusing to write into a .terraform or .git directory")
 		}
 	}

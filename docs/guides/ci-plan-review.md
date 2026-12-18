@@ -2,7 +2,7 @@
 
 `hclaro ci` turns a plan into a redacted report (Markdown, HTML or JSON) without starting the UI. It is meant for pipelines and pull requests. It reads a plan you already made. It never plans, applies, refreshes or changes state, starts no server or browser, asks nothing and makes **no network call**.
 
-This page covers the command only. A GitHub Action that posts the report as a pull-request comment is planned (M37-09 to M37-12) and does not exist yet; today you pipe or upload the report yourself.
+This page covers the command only. A GitHub Action prototype (`action/`) installs a verified hclaro and runs `hclaro ci`; posting the report as a pull-request comment is planned (M37-10 to M37-12), so today you upload or comment the report yourself.
 
 ## Usage
 

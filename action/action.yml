@@ -1,0 +1,61 @@
+name: Hclaro plan review
+description: Install a verified hclaro release and summarize a Terraform/OpenTofu plan. Nothing is applied.
+# Prototype of botopsy/hclaro-action (ADR-5). Posting the report as a pull request comment is M37-10;
+# github-token, comment and fail-on-comment-error are accepted now and unused until then.
+inputs:
+  version:
+    description: Exact hclaro release, for example 1.2.3. Required; "latest" is not supported.
+    required: true
+  plan:
+    description: Plan to review (show -json output or a saved binary plan). Required unless report is set.
+    default: ''
+  report:
+    description: Prebuilt report file (fork-safe flow). When set, hclaro is not run and the file is used as is.
+    default: ''
+  format:
+    description: markdown, html or json.
+    default: markdown
+  comment:
+    description: Post the report as a pull request comment (M37-10).
+    default: 'false'
+  github-token:
+    description: Token for the comment step only (M37-10). Never given to the install or hclaro steps.
+    default: ''
+  fail-on-comment-error:
+    description: Fail the job when the comment cannot be posted (M37-10).
+    default: 'false'
+outputs:
+  report-path:
+    description: Path of the report file.
+    value: ${{ steps.run.outputs.report-path }}
+runs:
+  using: composite
+  steps:
+    - name: Install hclaro (checksum and attestation verified)
+      if: inputs.report == ''
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        # gh needs a token to fetch attestations; it exists in this step only.
+        GH_TOKEN: ${{ github.token }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+    - name: Run hclaro ci
+      id: run
+      shell: bash
+      # No token in this step's environment: hclaro never needs one.
+      env:
+        PLAN: ${{ inputs.plan }}
+        REPORT: ${{ inputs.report }}
+        FORMAT: ${{ inputs.format }}
+      run: |
+        set -euo pipefail
+        if [ -n "$REPORT" ]; then
+          [ -f "$REPORT" ] || { echo "::error::report file not found: $REPORT"; exit 1; }
+          out="$REPORT"
+        else
+          [ -n "$PLAN" ] || { echo "::error::set plan or report"; exit 1; }
+          case "$FORMAT" in markdown) ext=md ;; html) ext=html ;; json) ext=json ;; *) echo "::error::format must be markdown, html or json"; exit 1 ;; esac
+          out="$(mktemp -d "$RUNNER_TEMP/hclaro-report.XXXXXX")/report.$ext"
+          hclaro ci --plan "$PLAN" --format "$FORMAT" --output "$out"
+        fi
+        echo "report-path=$out" >> "$GITHUB_OUTPUT"

@@ -97,8 +97,8 @@ func TestRunCIOutputFile(t *testing.T) {
 		}
 	}
 	// .git and .terraform directories and missing directories are refused.
-	for _, d := range []string{".git", ".terraform"} {
-		if err := os.Mkdir(filepath.Join(dir, d), 0o700); err != nil {
+	for _, d := range []string{".git", ".terraform", ".GIT", ".Terraform"} {
+		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := runCI(t, CIOptions{Plan: p, Format: "markdown", Output: filepath.Join(dir, d, "r.md")}); codeOf(err) != ExitUsage {
@@ -224,5 +224,30 @@ func TestCIHelpStatesTheOutputRules(t *testing.T) {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("help lacks %q:\n%s", want, out.String())
 		}
+	}
+}
+
+// Refused inputs that contain a canary (a state file, a non-plan document, garbage, an unknown
+// version) must not echo it in the error, on stdout, or in the flag parser's stderr output.
+func TestRunCIRefusalsNeverEchoCanaries(t *testing.T) {
+	const canary = "CANARY_REFUSED_7f3a"
+	dir := t.TempDir()
+	docs := map[string]string{
+		"state.json":   `{"version":4,"terraform_version":"1.9.8","resources":[{"type":"x","instances":[{"attributes":{"password":"` + canary + `"}}]}]}`,
+		"other.json":   `{"password":"` + canary + `"}`,
+		"garbage.json": `{"password":"` + canary,
+		"version.json": `{"format_version":"1.2","terraform_version":"` + canary + `","planned_values":{}}`,
+	}
+	for name, doc := range docs {
+		for _, format := range []string{"markdown", "json", "html"} {
+			out, err := runCI(t, CIOptions{Plan: writeFile(t, dir, name, []byte(doc)), Format: format})
+			if err == nil || out != "" || strings.Contains(err.Error(), canary) {
+				t.Fatalf("%s/%s: err %v out %q", name, format, err, out)
+			}
+		}
+	}
+	var stderr bytes.Buffer
+	if _, err := ParseCI([]string{"--format", "yaml", "--bogus"}, &stderr); err == nil {
+		t.Fatal("want a usage error")
 	}
 }
