@@ -1,0 +1,70 @@
+{
+  "schema": "hclaro.ci/v1",
+  "tool": "hclaro",
+  "engineVersion": "1.9.8",
+  "planTime": "2026-01-02T03:04:05Z",
+  "file": "plan.json",
+  "summary": {
+    "added": 1,
+    "changed": 0,
+    "destroyed": 0,
+    "replaced": 0,
+    "forgotten": 0,
+    "imports": 0,
+    "unsupported": 0,
+    "deferred": 0,
+    "incomplete": false
+  },
+  "attention": [],
+  "changes": [
+    {
+      "id": "142562b6d243d881929da0be32d825a7",
+      "address": "aws_db_instance.db",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "db",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "create"
+      ],
+      "action": "create",
+      "attributeChanges": 2,
+      "attributes": [
+        {
+          "path": "name",
+          "before": null,
+          "after": "db",
+          "kind": "added"
+        },
+        {
+          "path": "password",
+          "before": null,
+          "after": null,
+          "kind": "added",
+          "sensitive": true
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "name": "pw",
+      "actions": [
+        "create"
+      ],
+      "action": "create",
+      "before": null,
+      "after": null,
+      "sensitive": true
+    }
+  ],
+  "warnings": [],
+  "truncated": {
+    "attention": 0,
+    "changes": 0,
+    "attributes": 0,
+    "outputs": 0,
+    "warnings": 0
+  }
+}

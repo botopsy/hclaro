@@ -1,0 +1,74 @@
+{
+  "schema": "hclaro.ci/v1",
+  "tool": "hclaro",
+  "engineVersion": "1.9.8",
+  "planTime": "2026-01-02T03:04:05Z",
+  "file": "plan.json",
+  "summary": {
+    "added": 1,
+    "changed": 1,
+    "destroyed": 0,
+    "replaced": 0,
+    "forgotten": 0,
+    "imports": 0,
+    "unsupported": 0,
+    "deferred": 0,
+    "incomplete": false
+  },
+  "attention": [],
+  "changes": [
+    {
+      "id": "cc5110832f3f0f6909056e124537ae91",
+      "address": "module.net.aws_vpc.main[\"east\"]",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_vpc",
+      "name": "main",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "update"
+      ],
+      "action": "update",
+      "attributeChanges": 1,
+      "attributes": [
+        {
+          "path": "cidr",
+          "before": "a",
+          "after": "b",
+          "kind": "changed"
+        }
+      ]
+    },
+    {
+      "id": "149e1ac3eee704af7f519caaf2fea523",
+      "address": "module.net.module.sub.aws_subnet.main[0]",
+      "module": "",
+      "mode": "managed",
+      "type": "aws_subnet",
+      "name": "main",
+      "provider": "registry.terraform.io/hashicorp/aws",
+      "actions": [
+        "create"
+      ],
+      "action": "create",
+      "attributeChanges": 1,
+      "attributes": [
+        {
+          "path": "cidr",
+          "before": null,
+          "after": "10.0.1.0/24",
+          "kind": "added"
+        }
+      ]
+    }
+  ],
+  "outputs": [],
+  "warnings": [],
+  "truncated": {
+    "attention": 0,
+    "changes": 0,
+    "attributes": 0,
+    "outputs": 0,
+    "warnings": 0
+  }
+}
