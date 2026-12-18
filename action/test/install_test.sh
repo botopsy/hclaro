@@ -47,6 +47,7 @@ check() { # NAME file pattern [-v to require absence]
 }
 
 run "good archive installs" ok
+check "attestation is pinned to the release tag" "$LAST/log" "attestation verify .* --source-ref refs/tags/v$V"
 check "attestation uses the signer workflow" "$LAST/log" "attestation verify .* --signer-workflow botopsy/hclaro/.github/workflows/release.yml"
 check "downloads the exact tag" "$LAST/log" "releases/download/v$V/"
 run "darwin arm64 installs" ok RUNNER_OS=macOS RUNNER_ARCH=ARM64
@@ -62,7 +63,11 @@ run "checksum mismatch fails" fail FAKE_RELEASE="$root/rel-bad"
 check "mismatch is reported" "$LAST/out" "checksum mismatch"
 check "attestation not reached after mismatch" "$LAST/log" "attestation verify" -v
 run "missing release fails" fail FAKE_RELEASE="$root/none"
+# PATH with the needed tools linked one by one and no gh, even where the host ships gh in /usr/bin.
 mkdir -p "$root/nogh"; ln -s "$root/bin/curl" "$root/nogh/curl"
-FAKE_PATH="$root/nogh:/usr/bin:/bin" run "missing gh fails" fail
+for t in bash tar gzip grep mktemp sha256sum shasum tr chmod mkdir cp rm; do
+  p="$(command -v "$t" 2>/dev/null)" && [ -x "$p" ] && ln -sf "$p" "$root/nogh/$t"
+done
+FAKE_PATH="$root/nogh" run "missing gh fails" fail
 check "missing gh is reported" "$LAST/out" "'gh'"
 echo "passed=$pass failed=$failed"; [ $failed -eq 0 ]

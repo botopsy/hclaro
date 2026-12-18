@@ -32,6 +32,7 @@ runs:
   using: composite
   steps:
     - name: Install hclaro (checksum and attestation verified)
+      if: inputs.report == ''
       shell: bash
       env:
         VERSION: ${{ inputs.version }}

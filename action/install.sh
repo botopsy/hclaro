@@ -37,7 +37,7 @@ done
 [ "$(grep -c " $archive\$" "$work/$checksums" || true)" = 1 ] || fail "$checksums has no single entry for $archive"
 (cd "$work" && grep " $archive\$" "$checksums" | "${sum[@]}" >/dev/null 2>&1) || fail "checksum mismatch for $archive"
 
-gh attestation verify "$work/$archive" --repo "$repo" --signer-workflow "$repo/.github/workflows/release.yml" >/dev/null 2>&1 \
+gh attestation verify "$work/$archive" --repo "$repo" --signer-workflow "$repo/.github/workflows/release.yml" --source-ref "refs/tags/v$version" >/dev/null 2>&1 \
   || fail "provenance attestation for $archive did not verify"
 
 mkdir "$work/x"
