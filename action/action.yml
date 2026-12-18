@@ -1,7 +1,6 @@
 name: Hclaro plan review
 description: Install a verified hclaro release and summarize a Terraform/OpenTofu plan. Nothing is applied.
-# Prototype of botopsy/hclaro-action (ADR-5). Posting the report as a pull request comment is M37-10;
-# github-token, comment and fail-on-comment-error are accepted now and unused until then.
+# Prototype of botopsy/hclaro-action (ADR-5).
 inputs:
   version:
     description: Exact hclaro release, for example 1.2.3. Required; "latest" is not supported.
@@ -16,13 +15,13 @@ inputs:
     description: markdown, html or json.
     default: markdown
   comment:
-    description: Post the report as a pull request comment (M37-10).
+    description: Post the report as a pull request comment (one comment, updated on later runs; needs the pull-requests write permission).
     default: 'false'
   github-token:
-    description: Token for the comment step only (M37-10). Never given to the install or hclaro steps.
+    description: Token for the comment step only. Never given to the install or hclaro steps.
     default: ''
   fail-on-comment-error:
-    description: Fail the job when the comment cannot be posted (M37-10).
+    description: Fail the job when the comment cannot be posted; otherwise a warning is shown.
     default: 'false'
 outputs:
   report-path:
@@ -59,3 +58,15 @@ runs:
           hclaro ci --plan "$PLAN" --format "$FORMAT" --output "$out"
         fi
         echo "report-path=$out" >> "$GITHUB_OUTPUT"
+    - name: Job summary and pull request comment
+      shell: bash
+      # The only step that sees the token; it runs no hclaro code.
+      env:
+        REPORT: ${{ steps.run.outputs.report-path }}
+        FORMAT: ${{ inputs.format }}
+        COMMENT: ${{ inputs.comment }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        FAIL_ON_ERROR: ${{ inputs.fail-on-comment-error }}
+      run: bash "$GITHUB_ACTION_PATH/comment.sh"
