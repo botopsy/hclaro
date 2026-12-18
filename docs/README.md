@@ -25,6 +25,7 @@ Hclaro is a local-first Terraform/OpenTofu manager with a CLI and a browser-base
 | [Cloud discovery](guides/cloud-discovery.md) | Read-only AWS, Google Cloud and Azure discovery that feeds Import. |
 | [Cost estimates](guides/cost-estimation.md) | Optional Infracost estimates of a plan's monthly cost change. |
 | [History and Git](guides/history-and-git.md) | Operation history, retention and export; Git status, diffs, editor links and branch switching. |
+| [Plan review in CI](guides/ci-plan-review.md) | `hclaro ci`: a redacted Markdown, HTML or JSON report of a plan, without starting the UI. |
 | [AI assistance](guides/ai-assistance.md) | Optional review of a plan, drift scan, import or resource with an assistant you already use. |
 
 ## Technical reference
