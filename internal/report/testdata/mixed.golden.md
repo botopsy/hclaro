@@ -4,18 +4,21 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 ## Summary
 
-| Added | Changed | Destroyed | Replaced |
+| 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |
 | ---: | ---: | ---: | ---: |
 | 2 | 1 | 1 | 1 |
 
 ## Needs attention
 
-- **delete** `aws_instance.old`
-- **replace** `aws_instance.web` — replacement forced by `ami`
+> [!CAUTION]
+> 2 resource(s) will be destroyed, replaced or forgotten. Review before applying.
+
+- 🔴 **delete** `aws_instance.old`
+- 🟠 **replace** `aws_instance.web` — replacement forced by `ami`
 
 ## All changes
 
-### Delete (1)
+### 🔴 Delete (1)
 
 <details><summary>aws_instance.old — 1 attribute(s)</summary>
 
@@ -25,7 +28,7 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 </details>
 
-### Replace (1)
+### 🟠 Replace (1)
 
 <details><summary>aws_instance.web — 1 attribute(s)</summary>
 
@@ -35,7 +38,7 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 </details>
 
-### Update (1)
+### 🟡 Update (1)
 
 <details><summary>aws_vpc.main — 1 attribute(s)</summary>
 
@@ -45,7 +48,7 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 </details>
 
-### Create (2)
+### 🟢 Create (2)
 
 <details><summary>aws_s3_bucket.a — 1 attribute(s)</summary>
 

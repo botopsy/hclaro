@@ -8,17 +8,20 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 ## Summary
 
-| Added | Changed | Destroyed | Replaced |
+| 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |
 | ---: | ---: | ---: | ---: |
 | 0 | 0 | 0 | 0 |
 
 ## Needs attention
 
-- **unknown** `aws_thing.odd`
+> [!CAUTION]
+> 1 resource(s) will be destroyed, replaced or forgotten. Review before applying.
+
+- 🟣 **unknown** `aws_thing.odd`
 
 ## All changes
 
-### Unsupported action (1)
+### 🟣 Unsupported action (1)
 
 <details><summary>aws_thing.odd — 1 attribute(s)</summary>
 

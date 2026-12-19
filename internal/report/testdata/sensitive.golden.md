@@ -4,13 +4,13 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 ## Summary
 
-| Added | Changed | Destroyed | Replaced |
+| 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |
 | ---: | ---: | ---: | ---: |
 | 1 | 0 | 0 | 0 |
 
 ## All changes
 
-### Create (1)
+### 🟢 Create (1)
 
 <details><summary>aws_db_instance.db — 2 attribute(s)</summary>
 

@@ -4,13 +4,13 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 ## Summary
 
-| Added | Changed | Destroyed | Replaced |
+| 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |
 | ---: | ---: | ---: | ---: |
 | 0 | 1 | 0 | 0 |
 
 ## All changes
 
-### Update (1)
+### 🟡 Update (1)
 
 <details><summary>aws_s3_bucket.logs — 1 attribute(s)</summary>
 

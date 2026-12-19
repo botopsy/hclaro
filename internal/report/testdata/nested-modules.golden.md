@@ -4,13 +4,13 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 ## Summary
 
-| Added | Changed | Destroyed | Replaced |
+| 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |
 | ---: | ---: | ---: | ---: |
 | 1 | 1 | 0 | 0 |
 
 ## All changes
 
-### Update (1)
+### 🟡 Update (1)
 
 <details><summary>module.net.aws_vpc.main&#91;&quot;east&quot;&#93; — 1 attribute(s)</summary>
 
@@ -20,7 +20,7 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 </details>
 
-### Create (1)
+### 🟢 Create (1)
 
 <details><summary>module.net.module.sub.aws_subnet.main&#91;0&#93; — 1 attribute(s)</summary>
 
