@@ -4,17 +4,20 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 ## Summary
 
-| Added | Changed | Destroyed | Replaced |
+| 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |
 | ---: | ---: | ---: | ---: |
 | 0 | 0 | 1 | 0 |
 
 ## Needs attention
 
-- **delete** `aws_s3_bucket.logs`
+> [!CAUTION]
+> 1 resource(s) will be destroyed, replaced or forgotten. Review before applying.
+
+- 🔴 **delete** `aws_s3_bucket.logs`
 
 ## All changes
 
-### Delete (1)
+### 🔴 Delete (1)
 
 <details><summary>aws_s3_bucket.logs — 1 attribute(s)</summary>
 

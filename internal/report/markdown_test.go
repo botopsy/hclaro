@@ -310,7 +310,7 @@ func TestForcingMatchesRowAction(t *testing.T) {
 	}
 	var line string
 	for _, l := range strings.Split(b.String(), "\n") {
-		if strings.HasPrefix(l, "- **replace**") {
+		if strings.Contains(l, "**replace**") {
 			line = l
 		}
 	}

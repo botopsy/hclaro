@@ -52,6 +52,11 @@ var groupOrder = []struct{ action, title string }{
 	{plan.Forget, "Forget (stop managing)"}, {plan.Update, "Update"}, {plan.Create, "Create"}, {plan.Read, "Read"},
 }
 
+// icon gives each action a colored marker: GitHub strips colors from Markdown, emoji are the portable way to stand out.
+var icon = map[string]string{
+	plan.Delete: "🔴", plan.Replace: "🟠", plan.Unknown: "🟣", plan.Forget: "🟡", plan.Update: "🟡", plan.Create: "🟢", plan.Read: "🔵",
+}
+
 // Markdown writes the review of rec as GitHub-flavored Markdown. Output depends only on the arguments.
 func Markdown(w io.Writer, rec *extplan.Record, impact preflight.Impact) error {
 	if rec == nil {
@@ -70,7 +75,7 @@ func Markdown(w io.Writer, rec *extplan.Record, impact preflight.Impact) error {
 	b.WriteString(strings.Join(meta, " · ") + "\n\n")
 	banners(&b, r)
 
-	b.WriteString("## Summary\n\n| Added | Changed | Destroyed | Replaced |\n| ---: | ---: | ---: | ---: |\n")
+	b.WriteString("## Summary\n\n| 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |\n| ---: | ---: | ---: | ---: |\n")
 	fmt.Fprintf(&b, "| %d | %d | %d | %d |\n", r.Summary[plan.Create], r.Summary[plan.Update], r.Summary[plan.Delete], r.Summary[plan.Replace])
 	if n := r.Summary[plan.Forget]; n > 0 {
 		fmt.Fprintf(&b, "\nStop managing (kept in the cloud): %d\n", n)
@@ -97,9 +102,11 @@ func Markdown(w io.Writer, rec *extplan.Record, impact preflight.Impact) error {
 			return risky[i].Action < risky[j].Action
 		})
 		attn.WriteString("\n## Needs attention\n\n")
+		// GitHub renders this callout with a red bar; elsewhere it is a plain quote.
+		fmt.Fprintf(&attn, "> [!CAUTION]\n> %d resource(s) will be destroyed, replaced or forgotten. Review before applying.\n\n", len(risky))
 		for i, h := range risky {
 			var row strings.Builder
-			fmt.Fprintf(&row, "- **%s** `%s`", esc(h.Action), code(h.Address))
+			fmt.Fprintf(&row, "- %s **%s** `%s`", icon[h.Action], esc(h.Action), code(h.Address))
 			if h.Deposed {
 				row.WriteString(" (deposed)")
 			} else if c, ok := byAddr[[2]string{h.Address, h.Action}]; ok {
@@ -154,7 +161,7 @@ groups:
 			}
 			return cs[i].Deposed < cs[j].Deposed
 		})
-		header := fmt.Sprintf("\n### %s (%d)\n", g.title, len(cs))
+		header := fmt.Sprintf("\n### %s %s (%d)\n", icon[g.action], g.title, len(cs))
 		for i, c := range cs {
 			var blk strings.Builder
 			rowsAfter := rows
