@@ -266,3 +266,30 @@ func TestHTMLCaps(t *testing.T) {
 	}
 	balanced(t, out)
 }
+
+func TestHTMLBrandVerdictAndImport(t *testing.T) {
+	imp := change("aws_s3_bucket.imp", []string{"no-op"}, rc{"b": 1}, rc{"b": 1}, rc{}, rc{}, nil)
+	imp["change"].(rc)["importing"] = rc{"id": "bucket-1"}
+	out := renderHTML(t, doc([]rc{change("aws_a.d", del, rc{"a": 1}, nil, rc{}, rc{}, nil), imp}, nil))
+	for _, want := range []string{
+		`aria-label="Hclaro"`, "--brand-lime:#C5F04A", `class="verdict review"`, "Review required",
+		`<span class="badge import">↓ import</span>`, "aws_s3_bucket.imp (import)",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	balanced(t, out)
+	noExternal(t, out)
+	for name, c := range map[string]struct {
+		raw  []byte
+		want string
+	}{
+		"none":       {doc(nil, nil), `verdict ok`},
+		"incomplete": {doc([]rc{change("aws_a.c", create, nil, rc{"a": 1}, rc{}, rc{}, nil)}, rc{"complete": false, "errored": true}), `verdict incomplete`},
+	} {
+		if !strings.Contains(renderHTML(t, c.raw), c.want) {
+			t.Errorf("%s: missing %q", name, c.want)
+		}
+	}
+}

@@ -26,7 +26,7 @@ const (
 // actionMeta gives each action a CSS class and a symbol, so an action is never shown by colour alone.
 var actionMeta = map[string][2]string{
 	plan.Delete: {"delete", "−"}, plan.Replace: {"replace", "±"}, plan.Update: {"update", "~"},
-	plan.Create: {"create", "+"}, plan.Forget: {"forget", "⊘"}, plan.Read: {"read", "◦"}, plan.Unknown: {"unknown", "?"},
+	plan.Create: {"create", "+"}, importGroup: {"import", "↓"}, plan.Forget: {"forget", "⊘"}, plan.Read: {"read", "◦"}, plan.Unknown: {"unknown", "?"},
 }
 
 type badgeV struct{ Class, Symbol, Label string }
@@ -74,12 +74,15 @@ type outV struct {
 	Badge               badgeV
 }
 
+type verdictV struct{ Level, Symbol, Headline, Detail string }
+
 type pageV struct {
 	Meta      []string
 	Banners   []string
 	Warnings  []string
 	WarnMore  int
 	Summary   [4]int
+	Verdict   verdictV
 	Forget    int
 	Imports   int
 	Attn      template.HTML
@@ -102,45 +105,66 @@ type outData struct {
 var htmlT = template.Must(template.New("page").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Hclaro plan review</title>
 <style>
-:root{--bg:#F6F7F9;--surface:#FFFFFF;--border:#D5DAE1;--text:#151A21;--muted:#3C4552;--subtle:#5B6675;
---create:#2F6B1A;--create-bg:#E6F4DF;--update:#8A6100;--update-bg:#FBF1D4;--replace:#A6460C;--replace-bg:#FCEADC;--destroy:#B42318;--destroy-bg:#FDE8E6;--read:#4338CA;
---mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#0E1116;--surface:#141920;--border:#232A33;--text:#E6E8EB;--muted:#B4BCC6;--subtle:#8B949E;
---create:#9BE37A;--create-bg:#13240F;--update:#F2CC60;--update-bg:#2A2410;--replace:#F0A35E;--replace-bg:#2D1C10;--destroy:#F08A7E;--destroy-bg:#2E1515;--read:#A5B4FC}}
+/* Tokens mirror web/src/styles/tokens.css: graphite and lime brand, fixed action colours. */
+:root{--brand-graphite:#0E1116;--brand-letter:#E6E8EB;--brand-lime:#C5F04A;--brand-olive:#3F6212;--brand-edge:#2A323D;
+--bg:#F6F7F9;--surface:#FFFFFF;--inset:#F1F3F6;--surface-hover:#EBEEF2;--border:#D5DAE1;--border-soft:#E6E9EE;--text:#151A21;--muted:#3C4552;--subtle:#5B6675;
+--accent:#3F6212;--accent-dim:#EEF7D4;
+--create:#2F6B1A;--create-bg:#E6F4DF;--update:#8A6100;--update-bg:#FBF1D4;--replace:#A6460C;--replace-bg:#FCEADC;--destroy:#B42318;--destroy-bg:#FDE8E6;--read:#4338CA;--ok:#15803D;
+--mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:"DM Sans Variable","DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1116;--surface:#141920;--inset:#12161C;--surface-hover:#1A2029;--border:#232A33;--border-soft:#1A1F26;--text:#E6E8EB;--muted:#B4BCC6;--subtle:#8B949E;
+--accent:#C5F04A;--accent-dim:#1A2110;
+--create:#9BE37A;--create-bg:#13240F;--update:#F2CC60;--update-bg:#2A2410;--replace:#F0A35E;--replace-bg:#2D1C10;--destroy:#F08A7E;--destroy-bg:#2E1515;--read:#A5B4FC;--ok:#6EE7A0}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans)}
+.top{background:var(--brand-graphite);color:var(--brand-letter);border-bottom:1px solid var(--brand-edge)}
+.top div{max-width:960px;margin:0 auto;padding:12px 16px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font:700 1.5rem/1 "JetBrains Mono",var(--mono);letter-spacing:-.04em;white-space:nowrap}
+.chev{width:.5em;height:.7em;margin-right:.22em;color:var(--brand-lime)}
+.cur{display:inline-block;width:.52em;height:.73em;margin-left:.1em;border:.09em solid var(--brand-lime);border-radius:.06em}
+.top span.what{color:var(--brand-letter);opacity:.8}
 main{max-width:960px;margin:0 auto;padding:16px}
-h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.15rem;margin:24px 0 8px}h3{font-size:1rem;margin:16px 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.15rem;margin:24px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--border-soft)}h3{font-size:1rem;margin:16px 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .meta{color:var(--subtle);margin:0 0 12px;overflow-wrap:anywhere}
 code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
-.banner{border:1px solid var(--destroy);border-left-width:4px;background:var(--destroy-bg);padding:8px 12px;margin:8px 0;border-radius:4px;overflow-wrap:anywhere}
+.verdict{display:flex;gap:10px;align-items:baseline;border:1px solid var(--border);border-left-width:4px;background:var(--surface);padding:10px 14px;margin:8px 0;border-radius:6px;overflow-wrap:anywhere}
+.verdict b{font-size:1.05rem}.verdict .sym{font-weight:700}
+.verdict.review{border-color:var(--destroy);background:var(--destroy-bg);color:var(--destroy)}
+.verdict.incomplete{border-color:var(--update);background:var(--update-bg);color:var(--update)}
+.verdict.ok{border-color:var(--ok);color:var(--ok)}
+.verdict span.d{color:var(--text)}
+.banner{border:1px solid var(--destroy);border-left-width:4px;background:var(--destroy-bg);padding:8px 12px;margin:8px 0;border-radius:6px;overflow-wrap:anywhere}
 .warn{border-color:var(--update);background:var(--update-bg)}
 .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:8px 0}
-.summary div{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 12px}
-.summary b{display:block;font-size:1.4rem}
+.summary div{background:var(--surface);border:1px solid var(--border);border-top-width:3px;border-radius:6px;padding:8px 12px;color:var(--muted)}
+.summary b{display:block;font-size:1.4rem;color:var(--text)}
+.summary .create{border-top-color:var(--create)}.summary .update{border-top-color:var(--update)}.summary .delete{border-top-color:var(--destroy)}.summary .replace{border-top-color:var(--replace)}
 .badge{display:inline-block;font-weight:600;font-size:.8rem;padding:1px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
 .badge.create{color:var(--create);background:var(--create-bg)}.badge.update{color:var(--update);background:var(--update-bg)}
 .badge.replace{color:var(--replace);background:var(--replace-bg)}.badge.delete,.badge.unknown{color:var(--destroy);background:var(--destroy-bg)}
-.badge.read{color:var(--read)}.badge.forget{color:var(--muted)}
+.badge.read{color:var(--read)}.badge.forget{color:var(--muted)}.badge.import{color:var(--accent);background:var(--accent-dim)}
 ul{padding-left:20px;margin:8px 0}li{margin:4px 0;overflow-wrap:anywhere}
 .res{background:var(--surface);border:1px solid var(--border);border-radius:6px;margin:6px 0;padding:6px 10px;overflow-wrap:anywhere}
-summary{cursor:pointer}
+details.res[open]{border-color:var(--accent)}
+summary{cursor:pointer;border-radius:4px}summary:hover{background:var(--surface-hover)}summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.9em}
 th,td{border-bottom:1px solid var(--border);padding:4px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
-th{color:var(--muted)}
+th{color:var(--muted);background:var(--inset)}
 .note{color:var(--subtle);font-style:italic}
 footer{margin-top:24px;padding-top:8px;border-top:1px solid var(--border);color:var(--subtle)}
-</style></head><body><main>
+</style></head><body>
+<header class="top"><div><span class="logo" role="img" aria-label="Hclaro"><svg class="chev" viewBox="0 0 10 14" aria-hidden="true" focusable="false"><polyline points="2,2 8,7 2,12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></polyline></svg><span aria-hidden="true">hclaro</span><span class="cur" aria-hidden="true"></span></span><span class="what">Plan review</span></div></header>
+<main>
 <h1>Hclaro plan review</h1>
 <p class="meta">{{range $i, $m := .Meta}}{{if $i}} · {{end}}{{$m}}{{end}}</p>
+<div class="verdict {{.Verdict.Level}}" role="status"><span class="sym" aria-hidden="true">{{.Verdict.Symbol}}</span><b>{{.Verdict.Headline}}</b>{{if .Verdict.Detail}}<span class="d">{{.Verdict.Detail}}</span>{{end}}</div>
 {{range .Banners}}<div class="banner" role="alert">{{.}}</div>
 {{end}}{{range .Warnings}}<div class="banner warn">{{.}}</div>
 {{end}}{{if .WarnMore}}<div class="banner warn note">{{.WarnMore}} more warnings not shown.</div>
 {{end}}<h2>Summary</h2>
-<div class="summary"><div>Added<b>{{index .Summary 0}}</b></div><div>Changed<b>{{index .Summary 1}}</b></div><div>Destroyed<b>{{index .Summary 2}}</b></div><div>Replaced<b>{{index .Summary 3}}</b></div></div>
-{{if .Forget}}<p>Stop managing (kept in the cloud): {{.Forget}}</p>
-{{end}}{{if .Imports}}<p>Imports: {{.Imports}}</p>
+<div class="summary"><div class="create">+ Added<b>{{index .Summary 0}}</b></div><div class="update">~ Changed<b>{{index .Summary 1}}</b></div><div class="delete">− Destroyed<b>{{index .Summary 2}}</b></div><div class="replace">± Replaced<b>{{index .Summary 3}}</b></div></div>
+{{if .Forget}}<p><span class="badge forget">⊘ Forget</span> {{.Forget}} (stop managing, kept in the cloud)</p>
+{{end}}{{if .Imports}}<p><span class="badge import">↓ Import</span> {{.Imports}}</p>
 {{end}}{{.Attn}}<h2>All changes</h2>
 {{if .NoChanges}}<p>No changes.</p>
 {{end}}{{range .Groups}}<section><h3>{{template "badge" .Badge}} {{.Title}} ({{.Count}})</h3>
@@ -193,6 +217,8 @@ func HTML(w io.Writer, rec *extplan.Record, impact preflight.Impact) error {
 	r := rec.Review
 	p := pageV{Forget: r.Summary[plan.Forget], Imports: r.Imports,
 		Summary: [4]int{r.Summary[plan.Create], r.Summary[plan.Update], r.Summary[plan.Delete], r.Summary[plan.Replace]}}
+	level, head, detail := verdict(r, impact)
+	p.Verdict = verdictV{level, map[string]string{"incomplete": "!", "review": "▲", "ok": "✓"}[level], head, detail}
 	p.Meta = []string{"Engine version " + clean(clip(rec.Version, 40))}
 	if r.Timestamp != "" {
 		p.Meta = append(p.Meta, "plan time "+clean(clip(r.Timestamp, 40)))
@@ -261,10 +287,13 @@ func HTML(w io.Writer, rec *extplan.Record, impact preflight.Impact) error {
 	}
 	total := 0
 	for _, c := range r.Changes {
-		if c.Action == plan.NoOp {
-			continue
-		}
 		a := c.Action
+		if a == plan.NoOp {
+			if !c.Importing {
+				continue
+			}
+			a = importGroup
+		}
 		if !known[a] {
 			a = plan.Unknown
 		}
@@ -318,6 +347,9 @@ func htmlResource(c plan.Change, d plan.Detail, rows *int) template.HTML {
 	label := c.Address
 	if c.Deposed != "" {
 		label += " (deposed)"
+	}
+	if c.Importing {
+		label += " (import)"
 	}
 	rv := resV{Badge: badge(c.Action), Label: clean(clip(label, maxAddressRunes))}
 	attrs := d.Attributes
