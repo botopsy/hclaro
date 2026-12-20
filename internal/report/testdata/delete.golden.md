@@ -2,6 +2,8 @@
 
 Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\.json
 
+**🔴 Review required** · 1 resource(s) destroyed, replaced, forgotten or unsupported
+
 ## Summary
 
 | 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |

@@ -6,6 +6,8 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 > 1 resource change\(s\) use an action combination Hclaro does not support\. Applying is disabled for this plan; inspect these changes with the CLI\.
 
+**🔴 Review required** · 1 resource(s) destroyed, replaced, forgotten or unsupported
+
 ## Summary
 
 | 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |

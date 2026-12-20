@@ -329,3 +329,47 @@ func TestNoAutolinkText(t *testing.T) {
 		}
 	}
 }
+
+// Every supported action has its own marker, group title and status contribution.
+func TestEveryActionIsDistinguished(t *testing.T) {
+	imp := change("aws_s3_bucket.imp", []string{"no-op"}, rc{"b": 1}, rc{"b": 1}, rc{}, rc{}, nil)
+	imp["change"].(rc)["importing"] = rc{"id": "bucket-1"}
+	data := change("data.aws_ami.d", []string{"read"}, nil, rc{"id": "ami"}, rc{}, rc{}, nil)
+	data["mode"] = "data"
+	out := render(t, doc([]rc{
+		change("aws_a.create", create, nil, rc{"a": 1}, rc{}, rc{}, nil),
+		change("aws_a.update", update_, rc{"a": 1}, rc{"a": 2}, rc{}, rc{}, nil),
+		change("aws_a.delete", del, rc{"a": 1}, nil, rc{}, rc{}, nil),
+		change("aws_a.replace", repl, rc{"a": 1}, rc{"a": 2}, rc{}, rc{}, [][]any{{"a"}}),
+		change("aws_a.replace2", []string{"create", "delete"}, rc{"a": 1}, rc{"a": 2}, rc{}, rc{}, [][]any{{"a"}}),
+		change("aws_a.forget", []string{"forget"}, rc{"a": 1}, nil, rc{}, rc{}, nil),
+		change("aws_a.odd", []string{"create", "update"}, nil, rc{"a": 1}, rc{}, rc{}, nil),
+		imp, data,
+	}, nil))
+	for _, want := range []string{
+		"**🔴 Review required** · 5 resource(s) destroyed, replaced, forgotten or unsupported",
+		"### 🔴 Delete (1)", "### 🟠 Replace (2)", "### 🟣 Unsupported action (1)", "### 🟡 Forget (stop managing) (1)",
+		"### 🟡 Update (1)", "### 📥 Import (1)", "### 🟢 Create (1)", "### 🔵 Read (1)",
+		"🟡 Forget (stop managing, kept in the cloud): 1", "📥 Import: 1", "aws_s3_bucket.imp (📥 import)",
+		"> [!CAUTION]",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+}
+
+func TestStatusLine(t *testing.T) {
+	for name, c := range map[string]struct {
+		raw  []byte
+		want string
+	}{
+		"none":       {doc(nil, nil), "**🟢 No changes**"},
+		"safe":       {doc([]rc{change("aws_a.c", create, nil, rc{"a": 1}, rc{}, rc{}, nil)}, nil), "**🟢 No destructive changes**"},
+		"incomplete": {doc([]rc{change("aws_a.d", del, rc{"a": 1}, nil, rc{}, rc{}, nil)}, rc{"complete": false, "errored": true}), "**⚠️ Incomplete plan**"},
+	} {
+		if out := render(t, c.raw); !strings.Contains(out, c.want) || (name == "incomplete" && strings.Contains(out, "Review required")) {
+			t.Errorf("%s: want %q in:\n%s", name, c.want, out)
+		}
+	}
+}

@@ -23,6 +23,9 @@ inputs:
   pr-number:
     description: Pull request to comment on. Needed only outside pull_request events (the fork-safe workflow_run job). Must be digits.
     default: ''
+  html-report-url:
+    description: Optional https link to the detailed HTML report, for example the artifact-url output of actions/upload-artifact. Added to the comment as a link.
+    default: ''
   fail-on-comment-error:
     description: Fail the job when the comment cannot be posted; otherwise a warning is shown.
     default: 'false'
@@ -72,4 +75,5 @@ runs:
         REPO: ${{ github.repository }}
         PR_NUMBER: ${{ inputs.pr-number || github.event.pull_request.number }}
         FAIL_ON_ERROR: ${{ inputs.fail-on-comment-error }}
+        HTML_REPORT_URL: ${{ inputs.html-report-url }}
       run: bash "$GITHUB_ACTION_PATH/comment.sh"
