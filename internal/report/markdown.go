@@ -62,18 +62,30 @@ const (
 	importGroup = "import" // pseudo action: a no-op change that only imports an existing object
 )
 
-// status is the one-line verdict under the title. Destructive counts include unsupported actions,
-// which are treated as destructive everywhere else. An incomplete plan gets no all-clear.
-func status(r plan.Review, impact preflight.Impact) string {
+// verdict is the one-line review status shared by the Markdown and HTML reports. Destructive
+// counts include unsupported actions, which are treated as destructive everywhere else. An
+// incomplete plan gets no all-clear.
+func verdict(r plan.Review, impact preflight.Impact) (level, headline, detail string) {
 	switch {
 	case r.Incomplete || r.Errored:
-		return "**⚠️ Incomplete plan** · do not rely on this list"
+		return "incomplete", "Incomplete plan", "do not rely on this list"
 	case impact.DestructiveCount > 0:
-		return fmt.Sprintf("**🔴 Review required** · %d resource(s) destroyed, replaced, forgotten or unsupported", impact.DestructiveCount)
+		return "review", "Review required", fmt.Sprintf("%d resource(s) destroyed, replaced, forgotten or unsupported", impact.DestructiveCount)
 	case impact.Total > 0:
-		return "**🟢 No destructive changes**"
+		return "ok", "No destructive changes", ""
 	}
-	return "**🟢 No changes**"
+	return "ok", "No changes", ""
+}
+
+var verdictIcon = map[string]string{"incomplete": "⚠️", "review": "🔴", "ok": "🟢"}
+
+func status(r plan.Review, impact preflight.Impact) string {
+	level, head, detail := verdict(r, impact)
+	s := "**" + verdictIcon[level] + " " + head + "**"
+	if detail != "" {
+		s += " · " + detail
+	}
+	return s
 }
 
 // Markdown writes the review of rec as GitHub-flavored Markdown. Output depends only on the arguments.
