@@ -35,10 +35,11 @@ Writes a redacted plan report and exits. It starts no server, makes no network c
 | `--plan FILE` | Required. Output of `show -json <planfile>`, or a saved binary plan (same engine and version, initialized directory). |
 | `--format` | `markdown` (default), `html` or `json` ([schema](ci-json-schema.md)). |
 | `--output FILE` | Write to a new file instead of stdout; an existing file, a symlink or a path inside `.git` or `.terraform` is refused. |
-| `--path DIR` | Project directory (default `.`), used only for binary plans. |
+| `--path DIR` | Project directory (default `.`): where a binary plan is converted and where `--strict` reads `.hclaro/policy.json`. |
+| `--strict` | Exit 4 on an invalid policy file or a blocking `destructiveLimit` the plan exceeds. Does nothing unless the policy has a `destructiveLimit` with severity `block`. Not related to `--strict-local`. |
 | `--engine terraform\|tofu` | Engine that reads a binary plan; it does not validate JSON input. |
 
-Exit codes: 0 report written (including plans with deletes), 1 internal error, 2 invalid arguments, 3 invalid or unsupported plan. `hclaro ci --help` is the authoritative list.
+Exit codes: 0 report written (including plans with deletes), 1 internal error, 2 invalid arguments, 3 invalid or unsupported plan, 4 `--strict` policy failure (invalid `.hclaro/policy.json`, or a blocking `destructiveLimit` exceeded; the report is still written). `hclaro ci --help` is the authoritative list.
 
 ## Opening a project
 

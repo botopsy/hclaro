@@ -64,8 +64,11 @@ Reports are capped (300 changes, 25 attribute rows per resource, 1,000 in total,
 | 1 | Internal error, interruption, or the report could not be rendered or written. |
 | 2 | Invalid arguments: missing `--plan`, unknown `--format` or `--engine`, a positional argument, a missing or non-regular plan file, a `--path` that is not a directory (binary plans), or an `--output` that is refused. |
 | 3 | The plan is invalid or unsupported: not a plan, a state document, over 64 MiB, unsupported format or engine version, or a binary plan that could not be converted. |
+| 4 | Only with `--strict`: `.hclaro/policy.json` in `--path` is invalid, or its `destructiveLimit` rule has severity `block` and the plan deletes, replaces or forgets more objects than `max`. The report is still written. Other policy rules need Git, cloud or context facts a headless run lacks, so they are not evaluated. |
 
-No exit code signals "destructive plan". A policy-failure code (4) is reserved for a later, opt-in strict mode and is not implemented. To gate on risk today, read `summary` and `attention` in the JSON report yourself. These codes apply to `hclaro ci` only; the other commands keep their own.
+The policy is read from the checked-out tree, so a pull request can edit it. Run the gate from a trusted checkout (the base branch's `.hclaro/policy.json`) if forks or untrusted authors can open PRs. `--strict` also requires `--path` to be an existing directory.
+
+Without `--strict`, no exit code signals "destructive plan". To gate on other risks, read `summary` and `attention` in the JSON report yourself. These codes apply to `hclaro ci` only; the other commands keep their own.
 
 ## Security and redaction
 

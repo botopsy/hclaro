@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"go/parser"
 	"go/token"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -249,5 +251,51 @@ func TestRunCIRefusalsNeverEchoCanaries(t *testing.T) {
 	var stderr bytes.Buffer
 	if _, err := ParseCI([]string{"--format", "yaml", "--bogus"}, &stderr); err == nil {
 		t.Fatal("want a usage error")
+	}
+}
+
+func strictCase(t *testing.T, policy string) (string, error) {
+	t.Helper()
+	root := t.TempDir()
+	if policy != "" {
+		_ = os.MkdirAll(filepath.Join(root, ".hclaro"), 0o700)
+		writeFile(t, filepath.Join(root, ".hclaro"), "policy.json", []byte(policy))
+	}
+	p := writeFile(t, t.TempDir(), "plan.json", fixtures.PlanAllActions)
+	return runCI(t, CIOptions{Plan: p, Format: "markdown", Path: root, Strict: true})
+}
+
+func TestRunCIStrict(t *testing.T) {
+	for name, c := range map[string]struct {
+		policy string
+		code   int
+	}{
+		"no policy file":     {"", 0},
+		"limit exceeded":     {`{"version":1,"rules":{"destructiveLimit":{"severity":"block","max":0}}}`, ExitPolicy},
+		"limit within":       {`{"version":1,"rules":{"destructiveLimit":{"severity":"block","max":1000}}}`, 0},
+		"limit only warns":   {`{"version":1,"rules":{"destructiveLimit":{"severity":"warn","max":0}}}`, 0},
+		"invalid policy":     {`{"version":9}`, ExitPolicy},
+		"unknown policy key": {`{"version":1,"bogus":1}`, ExitPolicy},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out, err := strictCase(t, c.policy)
+			var ee *ExitError
+			switch {
+			case c.code == 0 && err != nil:
+				t.Fatalf("unexpected error %v", err)
+			case c.code != 0 && (!errors.As(err, &ee) || ee.Code != c.code):
+				t.Fatalf("want exit %d, got %v", c.code, err)
+			}
+			if !strings.Contains(out, "Needs attention") {
+				t.Fatal("the report must still be written when the gate fails")
+			}
+		})
+	}
+}
+
+func TestParseCIStrictFlag(t *testing.T) {
+	o, err := ParseCI([]string{"--plan", "p", "--strict"}, io.Discard)
+	if err != nil || !o.Strict {
+		t.Fatalf("%+v %v", o, err)
 	}
 }
