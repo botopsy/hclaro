@@ -11,6 +11,8 @@ Installs a verified [hclaro](https://github.com/botopsy/hclaro) release and summ
     github-token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
+To link the detailed HTML report from the comment, build it with a second `hclaro ci --format html --output ...` run, upload it with `actions/upload-artifact`, and pass that step's `artifact-url` output as `html-report-url`. The action does not upload anything itself.
+
 The download is checked against the release checksums and its build attestation before it runs. Pin this action by commit SHA. For pull requests from forks use the two-workflow flow in the examples (`examples/`) and the guide [Plan review in pull requests](https://github.com/botopsy/hclaro/blob/master/docs/guides/ci-github-action.md).
 
 This directory is mirrored from `action/` in `botopsy/hclaro`; send changes there.

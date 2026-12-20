@@ -88,4 +88,17 @@ check "cut at a section boundary" "$LAST/log.body" "^line [0-9] of section [0-9]
 [ -z "$(grep -v -e '^$' -e '^## Section [0-9]*$' -e '^line [0-9] of section [0-9]* padding padding padding padding$' -e 'truncated' -e 'hclaro-plan' "$LAST/log.body")" ] && { pass=$((pass+1)); echo "ok   no partial line"; } || { failed=$((failed+1)); echo "FAIL no partial line"; }
 check "full report in summary" "$LAST/sum" "Section 40"
 
+# HTML report link: https only, appended after any truncation
+report; comments '[]'
+run "html link added" 0 HTML_REPORT_URL=https://github.com/o/r/actions/runs/1/artifacts/2
+check "link in comment" "$LAST/log.body" 'Detailed HTML report\](<https://github.com/o/r/actions/runs/1/artifacts/2>)'
+for bad in 'http://example.test/x' 'https://x.test/a)[b](https://evil.test' 'https://x.test/a b' 'javascript:alert(1)'; do
+  run "bad link ignored: $bad" 0 HTML_REPORT_URL="$bad"
+  check "no link for $bad" "$LAST/log.body" "Detailed HTML report" -v
+done
+{ for i in $(seq 1 40); do printf '## Section %s\n\nline padding padding padding padding\n\n' "$i"; done; } > "$root/report.md"
+run "link survives truncation" 0 MAX_BODY=2000 HTML_REPORT_URL=https://github.com/o/r/actions/runs/1/artifacts/2
+check "truncated and linked" "$LAST/log.body" "Report truncated"
+check "link after truncation" "$LAST/log.body" "Detailed HTML report"
+
 echo "$pass passed, $failed failed"; [ $failed -eq 0 ]

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Writes the report to the job summary and upserts one pull request comment.
-# Inputs (env): REPORT FORMAT COMMENT GH_TOKEN REPO PR_NUMBER FAIL_ON_ERROR [MAX_BODY]
+# Inputs (env): REPORT FORMAT COMMENT GH_TOKEN REPO PR_NUMBER FAIL_ON_ERROR [MAX_BODY] [HTML_REPORT_URL]
 # Only the generated Markdown is ever posted; error text from gh is never echoed.
 set -uo pipefail
 MARK='<!-- hclaro-plan-review -->'
@@ -34,6 +34,11 @@ if [ "$(wc -c < "$tmp/body")" -gt "$MAX" ]; then
   cutat="$(grep -n '^##' "$tmp/cut" | tail -n1 | cut -d: -f1)"
   if [ -n "$cutat" ] && [ "$cutat" -gt 1 ]; then head -n $((cutat - 1)) "$tmp/cut"; else sed '$d' "$tmp/cut"; fi > "$tmp/body"
   printf '%s' "$note" >> "$tmp/body"
+fi
+
+# Appended after truncation so it always survives. Only a plain https URL is linked (no markup can ride along).
+if [[ "${HTML_REPORT_URL:-}" =~ ^https://[A-Za-z0-9._~:/?#@!$\&\'*+,=%-]+$ ]]; then
+  printf '\n\n📄 [Detailed HTML report](<%s>)\n' "$HTML_REPORT_URL" >> "$tmp/body"
 fi
 
 fail() { # exit status text of last gh call -> fixed message

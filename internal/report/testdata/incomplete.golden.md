@@ -6,6 +6,8 @@ Engine version 1\.9\.8 · plan time 2026\-01\-02T03&#58;04&#58;05Z · file plan\
 
 > The engine reported this plan as errored\. It is incomplete and must not be applied\.
 
+**⚠️ Incomplete plan** · do not rely on this list
+
 ## Summary
 
 | 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |
