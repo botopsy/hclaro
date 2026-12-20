@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -45,9 +46,28 @@ func RunCI(ctx context.Context, o CIOptions, stdout io.Writer) error {
 		if _, err := stdout.Write(buf.Bytes()); err != nil {
 			return &ExitError{Code: ExitInternal, Err: errors.New("ci: the report could not be written")}
 		}
-		return nil
+	} else if err := writeReportFile(o.Output, buf.Bytes()); err != nil {
+		return err
 	}
-	return writeReportFile(o.Output, buf.Bytes())
+	// The report is written first so a failing gate still leaves it for the PR comment.
+	if o.Strict {
+		return strictPolicy(o.Path, impact.DestructiveCount)
+	}
+	return nil
+}
+
+// strictPolicy is the only gate that needs nothing but the plan: of the preflight rules, git,
+// label, account and context checks need facts a headless run does not have, so they are not
+// evaluated here. An invalid policy file blocks, as in preflight. Messages are fixed text.
+func strictPolicy(root string, destructive int) error {
+	p, info := preflight.LoadPolicy(root)
+	if !info.Valid {
+		return &ExitError{Code: ExitPolicy, Err: errors.New("ci: --strict: " + preflight.PolicyFile + " is invalid: " + info.Error)}
+	}
+	if l := p.Rules.DestructiveLimit; l != nil && l.Severity == preflight.Block && destructive > l.Max {
+		return &ExitError{Code: ExitPolicy, Err: fmt.Errorf("ci: --strict: the plan deletes, replaces or forgets %d object(s); the policy limit is %d", destructive, l.Max)}
+	}
+	return nil
 }
 
 // writeReportFile creates path as a new file (owner-only). It never replaces a file or follows

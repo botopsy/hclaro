@@ -35,7 +35,7 @@ GitHub API use lives in the Action (`gh`). The binary stays offline, keeping `--
 `botopsy/hclaro-action` is a composite action (bash, `gh`): no Node bundle to vendor or audit, and the main repo's release tags stay clean. It will be prototyped under `action/` in this repository by M37-09 (the directory does not exist yet) and tested with fake `gh`/`curl`.
 
 ## ADR-6 Exit codes
-0 analyzed, 1 internal error, 2 invalid arguments, 3 invalid or unsupported plan, 4 reserved for strict policy failure (M37-13). Destructive plans exit 0 in the MVP. Applies to `hclaro ci` only; existing exit codes are unchanged.
+0 analyzed, 1 internal error, 2 invalid arguments, 3 invalid or unsupported plan, 4 `--strict` policy failure (M37-13). Without `--strict`, destructive plans exit 0. Applies to `hclaro ci` only; existing exit codes are unchanged.
 
 ## ADR-7 Versioned JSON report
 `"schema": "hclaro.ci/v1"`, documented, additive-only within v1; a breaking change needs `v2`.
