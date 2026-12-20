@@ -76,6 +76,7 @@ jobs:
           bash action/test/install_test.sh
           bash action/test/comment_test.sh
           bash action/test/examples_test.sh
+          bash action/test/strict_test.sh
       - uses: ./.github/actions/verify
         with:
           static: 'true'

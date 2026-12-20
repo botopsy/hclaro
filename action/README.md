@@ -11,6 +11,8 @@ Installs a verified [hclaro](https://github.com/botopsy/hclaro) release and summ
     github-token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
+`strict: 'true'` passes `--strict` to `hclaro ci` (exit 4 on an invalid `.hclaro/policy.json` or a blocking `destructiveLimit` the plan exceeds). The report and comment are still posted, then the job fails. It needs an hclaro release that includes `--strict`, reads the policy from the checked-out repository (use a trusted checkout, not a PR's own), and cannot be combined with `report`.
+
 The download is checked against the release checksums and its build attestation before it runs. Pin this action by commit SHA. For pull requests from forks use the two-workflow flow in the examples (`examples/`) and the guide [Plan review in pull requests](https://github.com/botopsy/hclaro/blob/master/docs/guides/ci-github-action.md).
 
 This directory is mirrored from `action/` in `botopsy/hclaro`; send changes there.
