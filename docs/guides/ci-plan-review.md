@@ -7,7 +7,7 @@ This page covers the command only. The GitHub Action (`botopsy/hclaro-action`, d
 ## Usage
 
 ```sh
-hclaro ci --plan <file> [--format markdown|html|json] [--output <file>] [--path <dir>] [--engine terraform|tofu]
+hclaro ci --plan <file> [--format markdown|html|json] [--output <file>] [--path <dir>] [--engine terraform|tofu] [--strict]
 ```
 
 | Flag | Meaning |
@@ -15,7 +15,8 @@ hclaro ci --plan <file> [--format markdown|html|json] [--output <file>] [--path 
 | `--plan FILE` | Required. The plan to summarize: the output of `show -json <planfile>`, or a saved binary plan. |
 | `--format` | `markdown` (default), `html` or `json`. |
 | `--output FILE` | Write the report to a new file instead of stdout. An existing file or a symlink is refused, as is a path inside a `.git` or `.terraform` directory. The directory must exist; the file is created owner-only. |
-| `--path DIR` | Project directory (default `.`). Used only to read a binary plan. |
+| `--path DIR` | Project directory (default `.`): where a binary plan is read and where `--strict` finds `.hclaro/policy.json`. |
+| `--strict` | Apply the policy gate, see [Exit codes](#exit-codes). Not related to `--strict-local`. |
 | `--engine terraform\|tofu` | Engine executable used to read a binary plan. Has no effect on JSON input. |
 
 `hclaro ci --help` is the authoritative list. Positional arguments are refused; use `--plan`.
@@ -50,11 +51,11 @@ The JSON is validated by the same parser as `--review-plan` ([Review a plan made
 
 All formats are built from the same redacted review, so they agree.
 
-- **Markdown**: summary, a needs-attention list (deletes, replaces and unsupported actions), changes grouped by action with collapsed attribute tables, changed outputs, and banners for incomplete plans and unsupported actions. Plan-derived text is escaped. Suited to a step summary or a comment.
-- **HTML**: one self-contained file (inline CSS, light and dark themes, no JavaScript, fonts, images or external links). Open it in a browser or keep it as a build artifact. Hclaro uploads nothing.
+- **Markdown**: a status line (review required, no destructive changes, no changes, or incomplete plan), summary, a needs-attention list (deletes, replaces, forgets and unsupported actions), changes grouped by action (including imports) with collapsed attribute tables, changed outputs, and banners for incomplete plans and unsupported actions. Plan-derived text is escaped. Suited to a step summary or a comment.
+- **HTML**: one self-contained, Hclaro-branded file with the same status as a banner (inline CSS and SVG, light and dark themes, no JavaScript, web fonts, external images or links). Open it in a browser or keep it as a build artifact. Hclaro uploads nothing.
 - **JSON**: schema `hclaro.ci/v1`, additive-only; see [the schema](../reference/ci-json-schema.md).
 
-Reports are capped (300 changes, 25 attribute rows per resource, 1,000 in total, 1 MiB for HTML and JSON). Whatever is left out is stated in the report ("N more" lines, or the `truncated` counts in JSON). The Markdown report is not yet cut to GitHub's 65,536-character comment limit; that belongs to the Action work, so a very large Markdown report posted as a comment by your own script can be rejected. Use the step summary or the HTML file for large plans.
+Reports are capped (300 changes, 25 attribute rows per resource, 1,000 in total, 1 MiB for HTML and JSON). Whatever is left out is stated in the report ("N more" lines, or the `truncated` counts in JSON). The Markdown report is also held to 60,000 bytes so it fits in a GitHub comment. Use the HTML file for large plans.
 
 ## Exit codes
 
