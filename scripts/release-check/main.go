@@ -29,8 +29,10 @@ import (
 // Files every archive carries next to the binary (docs/RELEASING.md, Package step).
 var docFiles = []string{"CHANGELOG.md", "LICENSE", "README.md", "SECURITY.md", "THIRD-PARTY-NOTICES.txt"}
 
-// Credentials that must never appear in a release file, binary included.
-var secretPattern = regexp.MustCompile(`AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|xox[abprs]-[0-9]{8,}-[A-Za-z0-9-]{8,}|sk-ant-[A-Za-z0-9_-]{20,}`)
+// Credentials that must never appear in a release file, binary included. The Anthropic
+// pattern needs the key-type segment: the bare "sk-ant-" prefix is a literal in the redaction
+// code and the linker can put unrelated words right after it.
+var secretPattern = regexp.MustCompile(`AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|xox[abprs]-[0-9]{8,}-[A-Za-z0-9-]{8,}|sk-ant-(api|admin|oat|ort)[0-9]{2}-[A-Za-z0-9_-]{20,}`)
 
 func main() {
 	if len(os.Args) != 3 {

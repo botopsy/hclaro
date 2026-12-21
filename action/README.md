@@ -5,7 +5,7 @@ Installs a verified [hclaro](https://github.com/botopsy/hclaro) release and summ
 ```yaml
 - uses: botopsy/hclaro-action@<commit SHA of the release> # v1.0.0
   with:
-    version: 2.0.0        # exact hclaro release; "latest" is not supported
+    version: 2.0.1        # exact hclaro release; "latest" is not supported
     plan: plan.json
     comment: 'true'
     github-token: ${{ secrets.GITHUB_TOKEN }}

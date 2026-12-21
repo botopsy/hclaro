@@ -115,6 +115,15 @@ func TestGoodRelease(t *testing.T) {
 	}
 }
 
+// The bare redaction prefix followed by linker-adjacent words is not a key.
+func TestBareAnthropicPrefixPasses(t *testing.T) {
+	r := good(t)
+	r.files["README.md"] += "sk-" + "ant-aws_vpcruntimemodule\n"
+	if err := check(version, r.write(t)); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRefusals(t *testing.T) {
 	cases := map[string]struct {
 		mutate func(*release)
@@ -123,10 +132,13 @@ func TestRefusals(t *testing.T) {
 	}{
 		"planted fake secret": {mutate: func(r *release) { r.files["README.md"] += "key = " + fake("akiasynthetictest000") + "\n" }, want: "credential-like"},
 		"planted private key": {mutate: func(r *release) { r.files["CHANGELOG.md"] += "-----" + fake("begin rsa private key") + "-----\n" }, want: "credential-like"},
-		"task folder":         {mutate: func(r *release) { r.files["tasks/M24-PROGRESS.md"] = "x" }, want: "unexpected file"},
-		"tfvars":              {mutate: func(r *release) { r.files["prod.tfvars"] = "x" }, want: "unexpected file"},
-		"state":               {mutate: func(r *release) { r.files["terraform.tfstate"] = "{}" }, want: "unexpected file"},
-		"missing notices":     {mutate: func(r *release) { delete(r.files, "THIRD-PARTY-NOTICES.txt") }, want: "missing"},
+		"planted anthropic key": {mutate: func(r *release) {
+			r.files["README.md"] += "sk-" + "ant-api03-synthetictest00000000000\n"
+		}, want: "credential-like"},
+		"task folder":     {mutate: func(r *release) { r.files["tasks/M24-PROGRESS.md"] = "x" }, want: "unexpected file"},
+		"tfvars":          {mutate: func(r *release) { r.files["prod.tfvars"] = "x" }, want: "unexpected file"},
+		"state":           {mutate: func(r *release) { r.files["terraform.tfstate"] = "{}" }, want: "unexpected file"},
+		"missing notices": {mutate: func(r *release) { delete(r.files, "THIRD-PARTY-NOTICES.txt") }, want: "missing"},
 		"sbom wrong version": {mutate: func(r *release) {
 			r.sbom["metadata"] = map[string]any{"component": map[string]any{"name": "hclaro", "version": "9.9.9"}}
 		}, want: "CycloneDX 1.5"},

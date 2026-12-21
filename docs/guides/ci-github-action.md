@@ -8,7 +8,7 @@ It is published as [`botopsy/hclaro-action`](https://github.com/botopsy/hclaro-a
 
 | Input | Meaning |
 | --- | --- |
-| `version` | Required. Exact hclaro release such as `2.0.0`. `latest` is refused. |
+| `version` | Required. Exact hclaro release such as `2.0.1`. `latest` is refused. |
 | `plan` | Plan to review (`show -json` output or a saved binary plan). |
 | `report` | A prebuilt report file. hclaro is then neither installed nor run (fork-safe flow). |
 | `format` | `markdown` (default), `html` or `json`. Only Markdown is posted as a comment. |
