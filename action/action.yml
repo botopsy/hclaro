@@ -14,6 +14,9 @@ inputs:
   format:
     description: markdown, html or json.
     default: markdown
+  strict:
+    description: Pass --strict to hclaro ci (needs an hclaro release that has it). A failed policy gate still posts the report and then fails the job. Reads .hclaro/policy.json from the checked-out repository, so use a trusted checkout. Not allowed with report.
+    default: 'false'
   comment:
     description: Post the report as a pull request comment (one comment, updated on later runs; needs the pull-requests write permission).
     default: 'false'
@@ -52,8 +55,12 @@ runs:
         PLAN: ${{ inputs.plan }}
         REPORT: ${{ inputs.report }}
         FORMAT: ${{ inputs.format }}
+        STRICT: ${{ inputs.strict }}
       run: |
         set -euo pipefail
+        case "$STRICT" in true|false) ;; *) echo "::error::strict must be true or false"; exit 1 ;; esac
+        # With a prebuilt report hclaro does not run, so the gate would silently not apply.
+        if [ -n "$REPORT" ] && [ "$STRICT" = true ]; then echo "::error::strict cannot be used with report"; exit 1; fi
         if [ -n "$REPORT" ]; then
           [ -f "$REPORT" ] || { echo "::error::report file not found: $REPORT"; exit 1; }
           out="$REPORT"
@@ -61,7 +68,11 @@ runs:
           [ -n "$PLAN" ] || { echo "::error::set plan or report"; exit 1; }
           case "$FORMAT" in markdown) ext=md ;; html) ext=html ;; json) ext=json ;; *) echo "::error::format must be markdown, html or json"; exit 1 ;; esac
           out="$(mktemp -d "$RUNNER_TEMP/hclaro-report.XXXXXX")/report.$ext"
-          hclaro ci --plan "$PLAN" --format "$FORMAT" --output "$out"
+          args=(--plan "$PLAN" --format "$FORMAT" --output "$out")
+          [ "$STRICT" = true ] && args+=(--strict)
+          rc=0; hclaro ci "${args[@]}" || rc=$?
+          # Exit 4 is a policy failure: keep going so the report is posted, fail in the last step.
+          if [ "$rc" -eq 4 ]; then echo "policy-failed=true" >> "$GITHUB_OUTPUT"; elif [ "$rc" -ne 0 ]; then exit "$rc"; fi
         fi
         echo "report-path=$out" >> "$GITHUB_OUTPUT"
     - name: Job summary and pull request comment
@@ -77,3 +88,7 @@ runs:
         FAIL_ON_ERROR: ${{ inputs.fail-on-comment-error }}
         HTML_REPORT_URL: ${{ inputs.html-report-url }}
       run: bash "$GITHUB_ACTION_PATH/comment.sh"
+    - name: Enforce hclaro policy
+      if: steps.run.outputs.policy-failed == 'true'
+      shell: bash
+      run: echo "::error::hclaro ci --strict failed the policy in .hclaro/policy.json; see the report"; exit 1
