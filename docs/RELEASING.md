@@ -147,7 +147,9 @@ Do not set `HOMEBREW_NO_INSTALL_FROM_API` for this: Homebrew would clone all of 
 
 ## GitHub Action (`botopsy/hclaro-action`)
 
-The Action is developed in `action/` here and mirrored to the public repo `botopsy/hclaro-action` (tags `vX.Y.Z` and the floating `v1`). The `version` input is required and has no default, so a new hclaro release needs no Action release. After publishing hclaro and updating the tap, bump the hclaro version shown in `action/README.md` and in the examples under `action/examples/`, then, only if `action/` changed, copy it to `botopsy/hclaro-action`, tag a new `vX.Y.Z` and move `v1` to it. Users pin by commit SHA; never move a `vX.Y.Z` tag.
+The Action is developed in `action/` here and mirrored to the public repo `botopsy/hclaro-action` (tags `vX.Y.Z` and the floating `v1`). The `version` input is required and has no default, so a new hclaro release needs no Action release. After publishing hclaro and updating the tap, bump the hclaro version shown in `action/README.md` and in the examples under `action/examples/`, then, only if `action/` changed, copy it to `botopsy/hclaro-action` through a pull request, tag a new `vX.Y.Z` on the merged commit and move `v1` to it. Users pin by commit SHA; never move a `vX.Y.Z` tag.
+
+Its `main` ruleset allows no deletion, force-push or direct push (no bypass), and `v*.*.*` tags cannot be moved or deleted. Secret scanning with push protection and immutable releases are on, and Actions is disabled there.
 
 ## Future code signing
 
