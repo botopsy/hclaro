@@ -1,11 +1,11 @@
 # hclaro-action
 
-Installs a verified [hclaro](https://github.com/botopsy/hclaro) release and summarizes a Terraform/OpenTofu plan with `hclaro ci`. It can keep one pull-request comment up to date. Nothing is applied. It needs an hclaro release that has `hclaro ci`; 1.1.1 and earlier do not.
+Installs a verified [hclaro](https://github.com/botopsy/hclaro) release and summarizes a Terraform/OpenTofu plan with `hclaro ci`. It can keep one pull-request comment up to date. Nothing is applied. It needs an hclaro release that has `hclaro ci`; 1.x releases do not.
 
 ```yaml
 - uses: botopsy/hclaro-action@<commit SHA of the release> # v1.0.0
   with:
-    version: 1.2.0        # exact hclaro release; "latest" is not supported
+    version: 2.0.0        # exact hclaro release; "latest" is not supported
     plan: plan.json
     comment: 'true'
     github-token: ${{ secrets.GITHUB_TOKEN }}

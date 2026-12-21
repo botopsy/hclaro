@@ -12,7 +12,7 @@ import (
 	"hclaro/internal/cli"
 )
 
-var version = "1.1.1"
+var version = "2.0.0"
 
 // exitCode is the code of a typed cli.ExitError, else def.
 func exitCode(err error, def int) int {
