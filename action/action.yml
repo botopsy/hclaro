@@ -1,6 +1,9 @@
 name: Hclaro plan review
 description: Install a verified hclaro release and summarize a Terraform/OpenTofu plan. Nothing is applied.
 # Mirrored to botopsy/hclaro-action (ADR-5).
+branding:
+  icon: eye
+  color: green
 inputs:
   version:
     description: Exact hclaro release, for example 1.2.3. Required; "latest" is not supported.
