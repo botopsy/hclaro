@@ -1,6 +1,6 @@
 # Plan review in pull requests (GitHub Action)
 
-The Action in [`action/`](../../action/action.yml) installs a verified hclaro (checksum and Sigstore attestation), runs [`hclaro ci`](ci-plan-review.md) on a plan you already made and keeps **one** comment on the pull request up to date. It needs an hclaro release that has `hclaro ci`; 1.1.1 and earlier do not. It never plans, applies or touches state. The full report is also written to the job summary.
+The Action in [`action/`](../../action/action.yml) installs a verified hclaro (checksum and Sigstore attestation), runs [`hclaro ci`](ci-plan-review.md) on a plan you already made and keeps **one** comment on the pull request up to date. It needs an hclaro release that has `hclaro ci`; 1.x releases do not. It never plans, applies or touches state. The full report is also written to the job summary.
 
 It is published as [`botopsy/hclaro-action`](https://github.com/botopsy/hclaro-action); the examples pin v1.0.0 by commit SHA. Pin the Action by commit SHA, like every other action.
 
@@ -8,7 +8,7 @@ It is published as [`botopsy/hclaro-action`](https://github.com/botopsy/hclaro-a
 
 | Input | Meaning |
 | --- | --- |
-| `version` | Required. Exact hclaro release such as `1.2.0`. `latest` is refused. |
+| `version` | Required. Exact hclaro release such as `2.0.0`. `latest` is refused. |
 | `plan` | Plan to review (`show -json` output or a saved binary plan). |
 | `report` | A prebuilt report file. hclaro is then neither installed nor run (fork-safe flow). |
 | `format` | `markdown` (default), `html` or `json`. Only Markdown is posted as a comment. |
