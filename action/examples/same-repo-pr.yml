@@ -24,14 +24,14 @@ jobs:
           terraform init -input=false
           terraform plan -input=false -out=tfplan
           terraform show -json tfplan > "$RUNNER_TEMP/plan.json"
-      - uses: botopsy/hclaro-action@868def6dbc60dee9619feb3129a674bf9efe2dc7 # v1.0.0
+      - uses: botopsy/hclaro-action@0b64ed6b2c9329e84adbf4a474903c7ced9934e2 # v1.1.0
         with:
           version: 2.0.1
           plan: ${{ runner.temp }}/plan.json
           comment: 'true'
           github-token: ${{ github.token }}
       # Optional: the same review as a self-contained HTML file (a second run, no comment).
-      - uses: botopsy/hclaro-action@868def6dbc60dee9619feb3129a674bf9efe2dc7 # v1.0.0
+      - uses: botopsy/hclaro-action@0b64ed6b2c9329e84adbf4a474903c7ced9934e2 # v1.1.0
         id: html
         with:
           version: 2.0.1

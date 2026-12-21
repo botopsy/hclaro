@@ -3,7 +3,7 @@
 Installs a verified [hclaro](https://github.com/botopsy/hclaro) release and summarizes a Terraform/OpenTofu plan with `hclaro ci`. It can keep one pull-request comment up to date. Nothing is applied. It needs an hclaro release that has `hclaro ci`; 1.x releases do not.
 
 ```yaml
-- uses: botopsy/hclaro-action@<commit SHA of the release> # v1.0.0
+- uses: botopsy/hclaro-action@<commit SHA of the release> # v1.1.0
   with:
     version: 2.0.1        # exact hclaro release; "latest" is not supported
     plan: plan.json

@@ -38,7 +38,7 @@ jobs:
             --jq "[.[] | select(.head.sha == \"$SHA\" and .base.repo.full_name == \"$REPO\")] | if length == 1 then .[0].number else empty end")"
           [ -n "$n" ] || { echo "::error::no single open pull request matches this run"; exit 1; }
           echo "number=$n" >> "$GITHUB_OUTPUT"
-      - uses: botopsy/hclaro-action@868def6dbc60dee9619feb3129a674bf9efe2dc7 # v1.0.0
+      - uses: botopsy/hclaro-action@0b64ed6b2c9329e84adbf4a474903c7ced9934e2 # v1.1.0
         with:
           version: 2.0.1
           report: report/report.md
