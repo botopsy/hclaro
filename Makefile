@@ -1,5 +1,5 @@
 SHELL := /bin/sh
-VERSION ?= 2.0.0
+VERSION ?= 2.0.1
 EXE := $(if $(filter Windows_NT,$(OS)),.exe,)
 export GOCACHE := $(CURDIR)/.cache/go
 export CGO_ENABLED := 0

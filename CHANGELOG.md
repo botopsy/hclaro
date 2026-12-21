@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-## 2.0.0 — 2026-12-21
+## 2.0.1 — 2026-12-21
+
+The first 2.x release: the `v2.0.0` tag was never published.
 
 Added:
 - `hclaro ci`: turn a plan (`show -json` output, or a saved binary plan) into a redacted Markdown, HTML or JSON report without starting the UI. It starts no server, makes no network call and never plans, applies or changes state. See the [plan review guide](docs/guides/ci-plan-review.md).
