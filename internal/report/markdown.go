@@ -49,12 +49,43 @@ const (
 // and reads before it can drop a delete.
 var groupOrder = []struct{ action, title string }{
 	{plan.Delete, "Delete"}, {plan.Replace, "Replace"}, {plan.Unknown, "Unsupported action"},
-	{plan.Forget, "Forget (stop managing)"}, {plan.Update, "Update"}, {plan.Create, "Create"}, {plan.Read, "Read"},
+	{plan.Forget, "Forget (stop managing)"}, {plan.Update, "Update"}, {importGroup, "Import"}, {plan.Create, "Create"}, {plan.Read, "Read"},
 }
 
 // icon gives each action a colored marker: GitHub strips colors from Markdown, emoji are the portable way to stand out.
 var icon = map[string]string{
-	plan.Delete: "🔴", plan.Replace: "🟠", plan.Unknown: "🟣", plan.Forget: "🟡", plan.Update: "🟡", plan.Create: "🟢", plan.Read: "🔵",
+	plan.Delete: "🔴", plan.Replace: "🟠", plan.Unknown: "🟣", importGroup: importIcon, plan.Forget: "🟡", plan.Update: "🟡", plan.Create: "🟢", plan.Read: "🔵",
+}
+
+const (
+	importIcon  = "📥"
+	importGroup = "import" // pseudo action: a no-op change that only imports an existing object
+)
+
+// verdict is the one-line review status shared by the Markdown and HTML reports. Destructive
+// counts include unsupported actions, which are treated as destructive everywhere else. An
+// incomplete plan gets no all-clear.
+func verdict(r plan.Review, impact preflight.Impact) (level, headline, detail string) {
+	switch {
+	case r.Incomplete || r.Errored:
+		return "incomplete", "Incomplete plan", "do not rely on this list"
+	case impact.DestructiveCount > 0:
+		return "review", "Review required", fmt.Sprintf("%d resource(s) destroyed, replaced, forgotten or unsupported", impact.DestructiveCount)
+	case impact.Total > 0:
+		return "ok", "No destructive changes", ""
+	}
+	return "ok", "No changes", ""
+}
+
+var verdictIcon = map[string]string{"incomplete": "⚠️", "review": "🔴", "ok": "🟢"}
+
+func status(r plan.Review, impact preflight.Impact) string {
+	level, head, detail := verdict(r, impact)
+	s := "**" + verdictIcon[level] + " " + head + "**"
+	if detail != "" {
+		s += " · " + detail
+	}
+	return s
 }
 
 // Markdown writes the review of rec as GitHub-flavored Markdown. Output depends only on the arguments.
@@ -74,14 +105,15 @@ func Markdown(w io.Writer, rec *extplan.Record, impact preflight.Impact) error {
 	}
 	b.WriteString(strings.Join(meta, " · ") + "\n\n")
 	banners(&b, r)
+	b.WriteString(status(r, impact) + "\n\n")
 
 	b.WriteString("## Summary\n\n| 🟢 Added | 🟡 Changed | 🔴 Destroyed | 🟠 Replaced |\n| ---: | ---: | ---: | ---: |\n")
 	fmt.Fprintf(&b, "| %d | %d | %d | %d |\n", r.Summary[plan.Create], r.Summary[plan.Update], r.Summary[plan.Delete], r.Summary[plan.Replace])
 	if n := r.Summary[plan.Forget]; n > 0 {
-		fmt.Fprintf(&b, "\nStop managing (kept in the cloud): %d\n", n)
+		fmt.Fprintf(&b, "\n%s Forget (stop managing, kept in the cloud): %d\n", icon[plan.Forget], n)
 	}
 	if r.Imports > 0 {
-		fmt.Fprintf(&b, "\nImports: %d\n", r.Imports)
+		fmt.Fprintf(&b, "\n%s Import: %d\n", importIcon, r.Imports)
 	}
 
 	// Index changes by address and action so high-risk rows name what forces their own replacement.
@@ -133,10 +165,13 @@ func Markdown(w io.Writer, rec *extplan.Record, impact preflight.Impact) error {
 	}
 	total := 0
 	for _, c := range r.Changes {
-		if c.Action == plan.NoOp {
-			continue
-		}
 		a := c.Action
+		if a == plan.NoOp {
+			if !c.Importing {
+				continue
+			}
+			a = importGroup
+		}
 		if !known[a] {
 			a = plan.Unknown
 		}
@@ -217,6 +252,9 @@ func resource(b *strings.Builder, c plan.Change, d plan.Detail, rows *int) {
 	label := c.Address
 	if c.Deposed != "" {
 		label += " (deposed)"
+	}
+	if c.Importing {
+		label += " (" + importIcon + " import)"
 	}
 	attrs := d.Attributes
 	budget := MaxAttrRows - *rows
